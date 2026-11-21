@@ -21,6 +21,55 @@ public enum MyPBFormat {
     public static func distance(_ km: Double) -> String {
         number(km, maxFractionDigits: km < 10 ? 2 : 1) + " km"
     }
+
+    /// MIMIT registry strings are mostly ALL CAPS ("VIA ROMA 1", "SANT'ANGELO").
+    /// Those become "Via Roma 1" / "Sant'Angelo"; mixed-case strings (brands
+    /// like "Api-Ip") are returned untouched.
+    public static func displayCase(_ text: String) -> String {
+        guard text == text.uppercased(with: italian) else { return text }
+        var result = ""
+        var capitalizeNext = true
+        for ch in text.lowercased(with: italian) {
+            result += capitalizeNext ? String(ch).uppercased(with: italian) : String(ch)
+            capitalizeNext = !ch.isLetter
+        }
+        return result
+    }
+
+    /// "16/11/2026 07:22", shown in Italian time like the source data.
+    public static func dateTime(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = MyPBDate.rome
+        f.dateFormat = "dd/MM/yyyy HH:mm"
+        return f.string(from: date)
+    }
+}
+
+extension Station {
+    /// "Union - Trionfale"; falls back to the brand, then the id.
+    public var displayName: String {
+        if let name, !name.isEmpty { return MyPBFormat.displayCase(name) }
+        if let brand, !brand.isEmpty { return brand }
+        return "Impianto \(id)"
+    }
+
+    /// "Trionfale 10019 00136, Roma".
+    public var displayAddress: String? {
+        let parts = [address, city]
+            .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map(MyPBFormat.displayCase)
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// "Roma (RM)".
+    public var displayCity: String? {
+        guard let city, !city.isEmpty else { return nil }
+        let name = MyPBFormat.displayCase(city)
+        guard let province, !province.isEmpty else { return name }
+        return "\(name) (\(province))"
+    }
 }
 
 /// Date parsing for the formats the API emits. Italian local times are

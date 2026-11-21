@@ -158,3 +158,51 @@ struct FormattingTests {
                 == "https://www.google.com/maps/dir/?api=1&destination=41.894700,12.493480&travelmode=driving")
     }
 }
+
+@Suite("Display text")
+struct DisplayTests {
+    @Test func displayCase() {
+        #expect(MyPBFormat.displayCase("TRIONFALE 10019 00136") == "Trionfale 10019 00136")
+        #expect(MyPBFormat.displayCase("VALCO S. PAOLO 16") == "Valco S. Paolo 16")
+        #expect(MyPBFormat.displayCase("SANT'ANGELO") == "Sant'Angelo")
+        #expect(MyPBFormat.displayCase("UNION - TRIONFALE") == "Union - Trionfale")
+        #expect(MyPBFormat.displayCase("Api-Ip") == "Api-Ip")
+        #expect(MyPBFormat.displayCase("") == "")
+    }
+
+    @Test func stationLines() throws {
+        let detail = try JSONDecoder().decode(StationDetail.self, from: fixture("gestore"))
+        #expect(detail.station.displayName == "Union - Trionfale")
+        #expect(detail.station.displayAddress == "Trionfale 10019 00136, Roma")
+        #expect(detail.station.displayCity == "Roma (RM)")
+        #expect(Station(id: "7", brand: "Esso").displayName == "Esso")
+        #expect(Station(id: "7").displayName == "Impianto 7")
+        #expect(Station(id: "7").displayAddress == nil)
+    }
+
+    @Test func communicationDate() throws {
+        let date = try #require(MyPBDate.parseItalianDateTime("16/11/2026 07:22:20"))
+        #expect(MyPBFormat.dateTime(date) == "16/11/2026 07:22")
+    }
+}
+
+@Suite("Search filters")
+struct SearchFiltersTests {
+    @Test func defaultsMatchWebApp() {
+        let search = SearchFilters().search(latitude: 41.9, longitude: 12.5)
+        #expect(search == NearbySearch(latitude: 41.9, longitude: 12.5))
+    }
+
+    @Test func persistence() throws {
+        let defaults = try #require(UserDefaults(suiteName: "SearchFiltersTests"))
+        defaults.removePersistentDomain(forName: "SearchFiltersTests")
+        #expect(SearchFilters.load(from: defaults) == SearchFilters())
+
+        let filters = SearchFilters(fuel: .gpl, radiusKm: 10, sort: .alphabetical, order: .descending, service: .attended)
+        filters.save(to: defaults)
+        #expect(SearchFilters.load(from: defaults) == filters)
+
+        defaults.set(Data("garbage".utf8), forKey: SearchFilters.defaultsKey)
+        #expect(SearchFilters.load(from: defaults) == SearchFilters())
+    }
+}

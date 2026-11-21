@@ -1,0 +1,53 @@
+import Foundation
+
+/// The user-tunable part of a nearby search (everything but the position).
+/// Persisted between launches so the preferred fuel sticks; the watch app
+/// and widgets will read the same preferences.
+public struct SearchFilters: Sendable, Hashable, Codable {
+    public var fuel: Fuel
+    public var radiusKm: Double
+    public var sort: SortMode
+    public var order: SortOrder
+    public var service: ServiceType?
+
+    /// Radius choices offered in the UI (the web app takes any number;
+    /// the backend has no cap, so stay reasonable).
+    public static let radiusChoices: [Double] = [1, 2, 5, 10, 20]
+
+    /// Web app defaults: Benzina, 2 km, cheapest first, any service type.
+    public init(
+        fuel: Fuel = .benzina, radiusKm: Double = 2, sort: SortMode = .price,
+        order: SortOrder = .ascending, service: ServiceType? = nil
+    ) {
+        self.fuel = fuel
+        self.radiusKm = radiusKm
+        self.sort = sort
+        self.order = order
+        self.service = service
+    }
+
+    public func search(latitude: Double, longitude: Double) -> NearbySearch {
+        NearbySearch(
+            latitude: latitude, longitude: longitude, radiusKm: radiusKm,
+            sort: sort, order: order, fuel: fuel, service: service)
+    }
+
+    // MARK: - Persistence
+
+    static let defaultsKey = "searchFilters"
+
+    /// Saved filters, or the defaults when nothing (or something unreadable,
+    /// e.g. from a future app version) is stored.
+    public static func load(from defaults: UserDefaults = .standard) -> SearchFilters {
+        guard let data = defaults.data(forKey: defaultsKey),
+              let filters = try? JSONDecoder().decode(SearchFilters.self, from: data)
+        else { return SearchFilters() }
+        return filters
+    }
+
+    public func save(to defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) {
+            defaults.set(data, forKey: Self.defaultsKey)
+        }
+    }
+}
