@@ -1,0 +1,160 @@
+import Foundation
+import Testing
+@testable import MyPBKit
+
+private func fixture(_ name: String) throws -> Data {
+    let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+    return try Data(contentsOf: url)
+}
+
+/// Client whose transport returns a canned response and records the request.
+private final class StubTransport: @unchecked Sendable {
+    var lastRequest: URLRequest?
+    let status: Int
+    let body: Data
+
+    init(status: Int = 200, body: Data) {
+        self.status = status
+        self.body = body
+    }
+
+    func client() -> MyPBClient {
+        MyPBClient(baseURL: URL(string: "https://example.test")!) { request in
+            self.lastRequest = request
+            let response = HTTPURLResponse(url: request.url!, statusCode: self.status, httpVersion: nil, headerFields: nil)!
+            return (self.body, response)
+        }
+    }
+}
+
+@Suite("Decoding real API responses")
+struct DecodingTests {
+    @Test func aroundmeSortedByPrice() throws {
+        let result = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_price"))
+        #expect(result.sort == .price)
+        #expect(result.count == result.results.count)
+        let first = try #require(result.results.first)
+        #expect(first.station.id == "54235")
+        #expect(first.price == 1.898)
+        #expect(first.station.latitude == 41.8947)
+        #expect(first.distanceKm > 0)
+        // stations without a price for the fuel come last, decoded as nil
+        #expect(result.results.last?.price == nil)
+    }
+
+    @Test func aroundmeAlphabeticalHasNoPrice() throws {
+        let result = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_alpha"))
+        #expect(result.sort == .alphabetical)
+        #expect(result.results.allSatisfy { $0.price == nil })
+    }
+
+    @Test func gestoreDetail() throws {
+        let detail = try JSONDecoder().decode(StationDetail.self, from: fixture("gestore"))
+        #expect(detail.station.name == "UNION - TRIONFALE")
+        #expect(detail.station.province == "RM")
+        let benzina = try #require(detail.prices.first { $0.fuel == "Benzina" })
+        #expect(benzina.price == 1.898)      // sent as a string
+        #expect(benzina.isSelfService)
+        #expect(benzina.communicatedAt != nil)
+    }
+
+    @Test func status() throws {
+        let status = try JSONDecoder().decode(PriceStatus.self, from: fixture("status"))
+        #expect(status.extractionDate != nil)
+        #expect(status.importedAt != nil)
+        #expect(status.lastCommunication != nil)
+    }
+
+    @Test func statusWithNulls() throws {
+        let json = #"{"dataEstrazione":null,"dataImportazione":null,"ultimaComunicazione":null}"#
+        let status = try JSONDecoder().decode(PriceStatus.self, from: Data(json.utf8))
+        #expect(status.extractionDate == nil)
+    }
+
+    @Test func coordinatesAsNumbersOrGarbage() throws {
+        let json = #"{"idImpianto": 12, "latitudine": 45.1, "longitudine": "n/d", "distanceKm": 1}"#
+        let item = try JSONDecoder().decode(NearbyStation.self, from: Data(json.utf8))
+        #expect(item.station.id == "12")
+        #expect(item.station.latitude == 45.1)
+        #expect(item.station.longitude == nil)
+        #expect(item.station.coordinate == nil)
+    }
+}
+
+@Suite("Client")
+struct ClientTests {
+    @Test func buildsAroundmeQuery() async throws {
+        let stub = StubTransport(body: try fixture("aroundme_price"))
+        let search = NearbySearch(latitude: 41.9028, longitude: 12.4964, radiusKm: 1, fuel: .gasolio, service: .selfService)
+        _ = try await stub.client().nearbyStations(search)
+
+        let url = try #require(stub.lastRequest?.url)
+        let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        let query = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        #expect(url.path == "/aroundme")
+        #expect(query == [
+            "lat": "41.902800", "lon": "12.496400", "radius": "1.0",
+            "sort": "price", "order": "asc", "fuel": "Gasolio", "self": "1",
+        ])
+    }
+
+    @Test func omitsFuelForAlphabeticalSort() {
+        let search = NearbySearch(latitude: 1, longitude: 2, sort: .alphabetical)
+        #expect(!search.queryItems.contains { $0.name == "fuel" })
+        #expect(!search.queryItems.contains { $0.name == "self" })
+    }
+
+    @Test func mapsNotFound() async throws {
+        let stub = StubTransport(status: 404, body: Data(#"{"error":"idImpianto not found"}"#.utf8))
+        await #expect(throws: MyPBError.notFound) {
+            try await stub.client().stationDetail(id: "0")
+        }
+    }
+
+    @Test func mapsBadRequestMessage() async throws {
+        let stub = StubTransport(status: 400, body: Data(#"{"error":"radius must be > 0"}"#.utf8))
+        await #expect(throws: MyPBError.badRequest("radius must be > 0")) {
+            try await stub.client().priceStatus()
+        }
+    }
+
+    @Test func mapsTransportFailure() async {
+        let client = MyPBClient(baseURL: URL(string: "https://example.test")!) { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        await #expect {
+            try await client.priceStatus()
+        } throws: { error in
+            if case .transport = error as? MyPBError { true } else { false }
+        }
+    }
+}
+
+@Suite("Formatting")
+struct FormattingTests {
+    @Test func italianNumbers() {
+        #expect(MyPBFormat.number(1.959) == "1,959")
+        #expect(MyPBFormat.number(2) == "2")
+        #expect(MyPBFormat.number(nil) == "-")
+        #expect(MyPBFormat.price(1.9) == "1,900 €")
+        #expect(MyPBFormat.distance(0.933) == "0,93 km")
+        #expect(MyPBFormat.distance(12.46) == "12,5 km")
+    }
+
+    @Test func dates() throws {
+        let date = try #require(MyPBDate.parseItalianDateTime("19/11/2026 08:01:17"))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = MyPBDate.rome
+        #expect(cal.component(.hour, from: date) == 8)
+        #expect(MyPBDate.parseDay("2026-11-19") != nil)
+        #expect(MyPBDate.parseDay("19/11/2026") != nil)
+        #expect(MyPBDate.parseDay("boh") == nil)
+    }
+
+    @Test func directionLinks() {
+        #expect(Directions.appleMaps(latitude: 41.8947, longitude: 12.49348).absoluteString
+                == "https://maps.apple.com/?daddr=41.894700,12.493480&dirflg=d")
+        #expect(Directions.googleMaps(latitude: 41.8947, longitude: 12.49348).absoluteString
+                == "https://www.google.com/maps/dir/?api=1&destination=41.894700,12.493480&travelmode=driving")
+    }
+}

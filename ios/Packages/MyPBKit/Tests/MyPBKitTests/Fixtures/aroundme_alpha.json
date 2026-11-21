@@ -1,0 +1,90 @@
+{
+    "center": {
+        "lat": 41.9028,
+        "lon": 12.4964
+    },
+    "count": 6,
+    "order": "asc",
+    "radiusKm": 1.0,
+    "results": [
+        {
+            "bandiera": "Api-Ip",
+            "comune": "ROMA",
+            "distanceKm": 0.746,
+            "gestore": "CENTRO SERVIZI DI BONO PAOLO E C. S.N.C.",
+            "idImpianto": "14017",
+            "indirizzo": "VIA SICILIA 59/G 00187",
+            "latitudine": "41.90893225184649",
+            "longitudine": "12.492737844586372",
+            "nomeImpianto": "CENTRO SERVIZI SNC",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        },
+        {
+            "bandiera": "Api-Ip",
+            "comune": "ROMA",
+            "distanceKm": 0.713,
+            "gestore": "GESTIONE ITALIA S.A.S. DI AURA BLU SERVICE S.R.L.",
+            "idImpianto": "52684",
+            "indirizzo": "Via del Castro Pretorio 16  00185",
+            "latitudine": "41.90110430830229",
+            "longitudine": "12.504704327687834",
+            "nomeImpianto": "IP TERMINI",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        },
+        {
+            "bandiera": "Pompe Bianche",
+            "comune": "ROMA",
+            "distanceKm": 0.933,
+            "gestore": "UNION GESTIONI SOCIETA' A RESPONSABILITA' LIMITATA",
+            "idImpianto": "54233",
+            "indirizzo": "BORGHESANO LUCCHESE 2 00146",
+            "latitudine": "41.8947",
+            "longitudine": "12.49348",
+            "nomeImpianto": "UNION - BORGHESANO LUCCHESE",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        },
+        {
+            "bandiera": "Pompe Bianche",
+            "comune": "ROMA",
+            "distanceKm": 0.933,
+            "gestore": "UNION GESTIONI SOCIETA' A RESPONSABILITA' LIMITATA",
+            "idImpianto": "54235",
+            "indirizzo": "TRIONFALE 10019 00136",
+            "latitudine": "41.8947",
+            "longitudine": "12.49348",
+            "nomeImpianto": "UNION - TRIONFALE",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        },
+        {
+            "bandiera": "Pompe Bianche",
+            "comune": "ROMA",
+            "distanceKm": 0.933,
+            "gestore": "UNION GESTIONI SOCIETA' A RESPONSABILITA' LIMITATA",
+            "idImpianto": "54234",
+            "indirizzo": "VALCO S. PAOLO 16 00146",
+            "latitudine": "41.8947",
+            "longitudine": "12.49348",
+            "nomeImpianto": "UNION - VALCO S. PAOLO",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        },
+        {
+            "bandiera": "Api-Ip",
+            "comune": "ROMA",
+            "distanceKm": 0.933,
+            "gestore": "PORTAMAGGIORE SOCIETA' A RESPONSABILITA' LIMITATA SEMPLIFICATA",
+            "idImpianto": "54404",
+            "indirizzo": "DI PORTA MAGGIORE 8 00185",
+            "latitudine": "41.8947",
+            "longitudine": "12.49348",
+            "nomeImpianto": "area di servizio PORTA MAGGIORE 8",
+            "provincia": "RM",
+            "tipoImpianto": "Stradale"
+        }
+    ],
+    "sort": "alpha"
+}
