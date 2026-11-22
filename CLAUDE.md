@@ -11,6 +11,9 @@ Plan: iOS first (SwiftUI), then Android (Jetpack Compose, `android/` is still em
 ## Commands
 
 ```bash
+# Generate ios/MyPB.xcodeproj (gitignored) from ios/project.yml; rerun after editing project.yml
+cd ios && xcodegen
+
 # MyPBKit tests on the Mac host (fast; Swift Testing)
 cd ios/Packages/MyPBKit && swift test
 swift test --filter "FormattingTests/dates"          # single test (Suite/test)
@@ -20,13 +23,13 @@ cd ios && xcodebuild -scheme MyPB -destination 'platform=iOS Simulator,name=iPho
 #   single test: add -only-testing:MyPBKitTests/FormattingTests/dates()
 ```
 
-No linter or formatter is configured. Requires Xcode 27+.
+No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 
 ## Architecture
 
 - **`ios/Packages/MyPBKit`**: local Swift package holding everything that isn't UI: API models, `MyPBClient`, `NearbySearch` query params, Italian number/date formatting, "Portami qui" directions URLs. It must stay UI-free and `Sendable` because the future watchOS app and widgets will link it too (the package already declares iOS 17 / watchOS 10 / macOS 14; macOS only exists so `swift test` runs on the host).
-- **`ios/MyPB.xcodeproj`**: uses **folder-synchronized groups** (objectVersion 77). Files added under `ios/MyPB/` are picked up automatically; don't add PBXFileReference/PBXBuildFile entries for them. The project file was hand-written with fixed `A1B2C3D4…` object IDs; when adding targets (e.g. Watch) keep IDs unique.
-- App target settings: Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (app target only, not the package), generated Info.plist (`INFOPLIST_KEY_*` build settings, e.g. the location usage string), iPhone only, bundle id `net.fizban.mypb`, `DEVELOPMENT_TEAM` left empty.
+- **`ios/project.yml`** (XcodeGen) is the source of truth for the Xcode project: targets, build settings, the shared `MyPB` scheme (its test action runs the `MyPBKitTests` package target). `ios/MyPB.xcodeproj` is generated and gitignored; never edit it directly. `ios/MyPB/` is a `syncedFolder` (folder-synchronized group), so new source files need no regeneration. Add new targets (e.g. Watch, widgets) in `project.yml`.
+- App target settings: Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (app target only, not the package), generated Info.plist (`INFOPLIST_KEY_*` build settings, e.g. the location usage string), iPhone only, bundle id `it.corradoignoti.mypb`, `DEVELOPMENT_TEAM = N2B3NFDH5K` (in `project.yml`).
 - The client is injected through SwiftUI environment (`@Environment(\.mypbClient)`, defined in `MyPBApp.swift`); tests stub the network via `MyPBClient(baseURL:transport:)`.
 
 ## API quirks the models depend on
