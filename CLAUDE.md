@@ -30,9 +30,9 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 
 ## Architecture
 
-- **`ios/Packages/MyPBKit`**: local Swift package holding everything that isn't UI: API models, `MyPBClient`, `NearbySearch` query params, Italian number/date formatting, "Portami qui" directions URLs. It must stay UI-free and `Sendable` because the future watchOS app and widgets will link it too (the package already declares iOS 17 / watchOS 10 / macOS 14; macOS only exists so `swift test` runs on the host).
-- **`ios/project.yml`** (XcodeGen) is the source of truth for the Xcode project: targets, build settings, the shared `MyPB` scheme (its test action runs the `MyPBKitTests` package target). `ios/MyPB.xcodeproj` is generated and gitignored; never edit it directly. `ios/MyPB/` is a `syncedFolder` (folder-synchronized group), so new source files need no regeneration. Add new targets (e.g. Watch, widgets) in `project.yml`.
-- App target settings: Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (app target only, not the package), generated Info.plist (`INFOPLIST_KEY_*` build settings, e.g. the location usage string), iPhone only, bundle id `it.corradoignoti.mypb`, `DEVELOPMENT_TEAM = N2B3NFDH5K` (in `project.yml`).
+- **`ios/Packages/MyPBKit`**: local Swift package holding everything that isn't UI: API models, `MyPBClient`, `NearbySearch` query params, Italian number/date formatting, "Portami qui" directions URLs. It must stay UI-free and `Sendable` because the iPhone app, the Watch app and future widgets all link it (the package declares iOS 17 / watchOS 10 / macOS 14; macOS only exists so `swift test` runs on the host).
+- **`ios/project.yml`** (XcodeGen) is the source of truth for the Xcode project: targets, build settings and the shared schemes: `MyPB` (iPhone app with the Watch app embedded; its test action runs the `MyPBKitTests` package target), `MyPBWatch` (run the Watch app directly on a watch or watch simulator), `MyPBScreenshots` / `MyPBWatchScreenshots` (UI tests used only by `scripts/screenshots.sh`). `ios/MyPB.xcodeproj` is generated and gitignored; never edit it directly. `ios/MyPB/` and `ios/MyPBWatch/` are `syncedFolder`s (folder-synchronized groups), so new source files there need no regeneration. Add new targets (e.g. widgets) in `project.yml`.
+- iPhone app target settings: Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (app target only, not the package), generated Info.plist (`INFOPLIST_KEY_*` build settings, e.g. the location usage string), iPhone only, bundle id `it.corradoignoti.mypb`, `DEVELOPMENT_TEAM = N2B3NFDH5K` (in `project.yml`).
 - **`ios/MyPBWatch`**: watchOS 10+ app (`it.corradoignoti.mypb.watchkitapp`), embedded in the iPhone app but independent (`WKRunsIndependentlyOfCompanionApp`): own location and network, no WatchConnectivity. Scope: cheapest stations near the current position for one fuel, station detail, "Portami qui" via `MKMapItem.openInMaps`. No address search or advanced filters. It has its own `PrivacyInfo.xcprivacy` and Info.plist keys.
 - **`ios/Common`**: source files compiled into both apps (e.g. `LocationProvider`). Code that isn't UI-free can't go in MyPBKit, so share it here.
 - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` are project-level in `project.yml` so the iPhone and Watch apps always match; bump the build number for every App Store Connect upload.
@@ -45,12 +45,12 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 - Dates: `dtComu`/`ultimaComunicazione` are `dd/MM/yyyy HH:mm:ss` Italian local time (parsed in Europe/Rome); `dataEstrazione` may be ISO or Italian day format; `dataImportazione` is ISO 8601 UTC.
 - API responses use the backend's Italian camelCase keys (`nomeImpianto`, `bandiera`…); Swift models map them to English property names via `CodingKeys`.
 - Test fixtures in `Tests/MyPBKitTests/Fixtures/` are real production responses; refresh them from the live API when the backend response shape changes.
-- Once an app version is in the stores, backend changes must stay backward compatible (planned: `/v1/` prefix and `limit` on `/aroundme`, done in the backend repo).
+- The apps call the `/v1/` routes (the web frontend uses the unprefixed ones) and send `limit` on `/aroundme`. Once an app version is in the stores, backend changes must stay backward compatible.
 
 ## Constraints from earlier decisions
 
 - Address autocomplete must **not** use Nominatim (its usage policy forbids autocomplete): iOS uses `MKLocalSearchCompleter`, Android will use Photon (komoot).
 - Maps: MapKit on iOS, Google Maps SDK on Android.
 - No "search by idImpianto" screen; station detail opens from list/map results.
-- App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`; `ios/MyPB/Resources/PrivacyInfo.xcprivacy` must agree with them ("Data Not Collected", no tracking).
+- App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`. The privacy story must agree everywhere: both `PrivacyInfo.xcprivacy` files (iPhone and Watch), the in-app `ios/MyPB/Info/PrivacyView.swift`, and the public App Store privacy policy `frontend/privacy-ios.html` in the backend repo (https://mypb.fizban.net/privacy-ios.html): "Data Not Collected", no tracking. A data-handling change means updating all of them (backend via PR).
 - App icon is rendered from `docs/AppIcon.svg` (1024px, opaque, full-bleed).
