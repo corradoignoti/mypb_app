@@ -27,7 +27,7 @@ extension MyPBError: LocalizedError {
 
 /// Thin async client for the MyPB API.
 public struct MyPBClient: Sendable {
-    public static let productionBaseURL = URL(string: "https://mypb-api.fizban.net")!
+    public static let productionBaseURL = URL(string: "https://mypb-api.fizban.net/v1")!
 
     /// Performs one HTTP request. Injected so tests can stub the network.
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)

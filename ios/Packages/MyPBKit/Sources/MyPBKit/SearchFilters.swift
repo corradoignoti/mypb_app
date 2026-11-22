@@ -14,6 +14,10 @@ public struct SearchFilters: Sendable, Hashable, Codable {
     /// the backend has no cap, so stay reasonable).
     public static let radiusChoices: [Double] = [1, 2, 5, 10, 20]
 
+    /// Max results per search: a 20 km radius in a city returns hundreds
+    /// of stations, more than a list or map can usefully show.
+    public static let resultLimit = 50
+
     /// Web app defaults: Benzina, 2 km, cheapest first, any service type.
     public init(
         fuel: Fuel = .benzina, radiusKm: Double = 2, sort: SortMode = .price,
@@ -29,7 +33,8 @@ public struct SearchFilters: Sendable, Hashable, Codable {
     public func search(latitude: Double, longitude: Double) -> NearbySearch {
         NearbySearch(
             latitude: latitude, longitude: longitude, radiusKm: radiusKm,
-            sort: sort, order: order, fuel: fuel, service: service)
+            sort: sort, order: order, fuel: fuel, service: service,
+            limit: Self.resultLimit)
     }
 
     // MARK: - Persistence

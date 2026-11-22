@@ -14,13 +14,21 @@ struct StationListView: View {
                     }
                 }
             } header: {
-                Text("\(result.count) impianti entro \(MyPBFormat.number(result.radiusKm)) km")
+                Text(headerText)
             } footer: {
                 PriceStatusFooter()
                     .padding(.top, 24)
             }
         }
         .refreshable { await refresh() }
+    }
+
+    private var headerText: String {
+        let radius = MyPBFormat.number(result.radiusKm)
+        if result.isTruncated, let total = result.total {
+            return "Primi \(result.count) di \(total) impianti entro \(radius) km"
+        }
+        return "\(result.count) impianti entro \(radius) km"
     }
 }
 

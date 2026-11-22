@@ -13,13 +13,16 @@ private final class StubTransport: @unchecked Sendable {
     let status: Int
     let body: Data
 
-    init(status: Int = 200, body: Data) {
+    let baseURL: URL
+
+    init(status: Int = 200, body: Data, baseURL: URL = URL(string: "https://example.test")!) {
         self.status = status
         self.body = body
+        self.baseURL = baseURL
     }
 
     func client() -> MyPBClient {
-        MyPBClient(baseURL: URL(string: "https://example.test")!) { request in
+        MyPBClient(baseURL: baseURL) { request in
             self.lastRequest = request
             let response = HTTPURLResponse(url: request.url!, statusCode: self.status, httpVersion: nil, headerFields: nil)!
             return (self.body, response)
@@ -33,9 +36,10 @@ struct DecodingTests {
         let result = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_price"))
         #expect(result.sort == .price)
         #expect(result.count == result.results.count)
+        #expect(!result.isTruncated)
         let first = try #require(result.results.first)
         #expect(first.station.id == "54235")
-        #expect(first.price == 1.898)
+        #expect(first.price == 1.887)
         #expect(first.station.latitude == 41.8947)
         #expect(first.distanceKm > 0)
         // stations without a price for the fuel come last, decoded as nil
@@ -53,7 +57,7 @@ struct DecodingTests {
         #expect(detail.station.name == "UNION - TRIONFALE")
         #expect(detail.station.province == "RM")
         let benzina = try #require(detail.prices.first { $0.fuel == "Benzina" })
-        #expect(benzina.price == 1.898)      // sent as a string
+        #expect(benzina.price == 1.887)      // sent as a string
         #expect(benzina.isSelfService)
         #expect(benzina.communicatedAt != nil)
     }
@@ -96,6 +100,34 @@ struct ClientTests {
             "lat": "41.902800", "lon": "12.496400", "radius": "1.0",
             "sort": "price", "order": "asc", "fuel": "Gasolio", "self": "1",
         ])
+    }
+
+    @Test func keepsVersionPrefixOfBaseURL() async throws {
+        #expect(MyPBClient.productionBaseURL.path == "/v1")
+        let stub = StubTransport(body: try fixture("status"), baseURL: URL(string: "https://example.test/v1")!)
+        _ = try await stub.client().priceStatus()
+        #expect(stub.lastRequest?.url?.absoluteString == "https://example.test/v1/status")
+    }
+
+    @Test func decodesLimitedResult() throws {
+        let result = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_price_limited"))
+        #expect(result.count == 5)
+        #expect(result.results.count == 5)
+        #expect(result.total == 959)
+        #expect(result.isTruncated)
+    }
+
+    @Test func decodesResultWithoutTotal() throws {
+        // API versions before `limit` have no `total`
+        let json = #"{"center":{"lat":1,"lon":2},"radiusKm":1,"sort":"alpha","order":"asc","count":0,"results":[]}"#
+        let result = try JSONDecoder().decode(NearbySearchResult.self, from: Data(json.utf8))
+        #expect(result.total == nil)
+        #expect(!result.isTruncated)
+    }
+
+    @Test func filtersSendLimit() throws {
+        let search = SearchFilters().search(latitude: 41.9, longitude: 12.5)
+        #expect(search.queryItems.contains(URLQueryItem(name: "limit", value: "50")))
     }
 
     @Test func omitsFuelForAlphabeticalSort() {
@@ -190,7 +222,7 @@ struct DisplayTests {
 struct SearchFiltersTests {
     @Test func defaultsMatchWebApp() {
         let search = SearchFilters().search(latitude: 41.9, longitude: 12.5)
-        #expect(search == NearbySearch(latitude: 41.9, longitude: 12.5))
+        #expect(search == NearbySearch(latitude: 41.9, longitude: 12.5, limit: SearchFilters.resultLimit))
     }
 
     @Test func persistence() throws {

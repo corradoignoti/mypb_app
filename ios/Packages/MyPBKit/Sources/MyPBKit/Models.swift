@@ -106,8 +106,15 @@ public struct NearbySearchResult: Sendable, Hashable, Decodable {
     public let radiusKm: Double
     public let sort: SortMode
     public let order: SortOrder
+    /// Number of results returned.
     public let count: Int
+    /// Stations within the radius before `limit`; nil from API versions
+    /// without `limit`.
+    public let total: Int?
     public let results: [NearbyStation]
+
+    /// True when `limit` dropped some stations within the radius.
+    public var isTruncated: Bool { (total ?? count) > count }
 }
 
 /// A single price line of a station (`/gestore` → `prezzi[]`).
