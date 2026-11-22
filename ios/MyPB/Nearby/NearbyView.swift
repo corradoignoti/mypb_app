@@ -15,6 +15,7 @@ struct NearbyView: View {
     @State private var display = Display.list
     @State private var isSearchingAddress = false
     @State private var showingFilters = false
+    @State private var showingInfo = false
     @State private var addressError: String?
 
     var body: some View {
@@ -33,6 +34,7 @@ struct NearbyView: View {
                 .sheet(isPresented: $showingFilters) {
                     FiltersView(filters: $model.filters)
                 }
+                .sheet(isPresented: $showingInfo) { InfoView() }
                 .alert("Indirizzo non trovato", isPresented: .constant(addressError != nil)) {
                     Button("OK") { addressError = nil }
                 } message: {
@@ -198,6 +200,11 @@ struct NearbyView: View {
         ToolbarItem(placement: .topBarLeading) {
             Button("Filtri", systemImage: "line.3.horizontal.decrease.circle") {
                 showingFilters = true
+            }
+        }
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Informazioni", systemImage: "info.circle") {
+                showingInfo = true
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
