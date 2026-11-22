@@ -1,0 +1,76 @@
+import XCTest
+
+/// Captures the App Store screenshots against the live API.
+/// Run through `ios/scripts/screenshots.sh`, which picks the simulator,
+/// sets its location and status bar and passes SCREENSHOT_DIR.
+@MainActor
+final class ScreenshotTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var outputDir: URL?
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
+            outputDir = URL(fileURLWithPath: dir, isDirectory: true)
+            try FileManager.default.createDirectory(at: outputDir!, withIntermediateDirectories: true)
+        }
+        app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+    }
+
+    func testScreenshots() throws {
+        app.launch()
+        allowLocationIfAsked()
+
+        // 1. List of nearby stations
+        // Station rows are NavigationLinks whose label ends with the distance.
+        let firstRow = app.buttons.matching(NSPredicate(format: "label CONTAINS ' km'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 30), "No results loaded")
+        sleep(1)
+        snap("01-elenco")
+
+        // 2. Map
+        app.navigationBars.buttons["Mappa"].tap()
+        sleep(4)  // let tiles load
+        snap("02-mappa")
+        app.navigationBars.buttons["Elenco"].tap()
+
+        // 3. Station detail
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 10))
+        firstRow.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Qui attorno"].waitForExistence(timeout: 5)
+                      || app.navigationBars.buttons.element(boundBy: 0).waitForExistence(timeout: 1))
+        sleep(3)
+        snap("03-dettaglio")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars.buttons["Filtri"].waitForExistence(timeout: 5))
+
+        // 4. Filters sheet
+        app.navigationBars.buttons["Filtri"].tap()
+        XCTAssertTrue(app.navigationBars["Filtri"].waitForExistence(timeout: 5))
+        sleep(1)
+        snap("04-filtri")
+    }
+
+    private func allowLocationIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = springboard.alerts.firstMatch
+        guard alert.waitForExistence(timeout: 5) else { return }
+        // "Allow While Using App", whatever the simulator language.
+        let allow = alert.buttons.matching(NSPredicate(
+            format: "label CONTAINS[c] 'while' OR label CONTAINS[c] 'mentre' OR label CONTAINS[c] 'uso'"
+        )).firstMatch
+        (allow.exists ? allow : alert.buttons.element(boundBy: 1)).tap()
+    }
+
+    private func snap(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let outputDir {
+            try? shot.pngRepresentation.write(to: outputDir.appendingPathComponent("\(name).png"))
+        }
+    }
+}

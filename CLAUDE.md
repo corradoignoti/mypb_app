@@ -21,6 +21,9 @@ swift test --filter "FormattingTests/dates"          # single test (Suite/test)
 # Build the app + run MyPBKit tests on a simulator (shared scheme "MyPB")
 cd ios && xcodebuild -scheme MyPB -destination 'platform=iOS Simulator,name=iPhone 17' test
 #   single test: add -only-testing:MyPBKitTests/FormattingTests/dates()
+
+# App Store screenshots (6.9" simulator, live API) into docs/screenshots/
+ios/scripts/screenshots.sh
 ```
 
 No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
@@ -46,4 +49,5 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 - Address autocomplete must **not** use Nominatim (its usage policy forbids autocomplete): iOS uses `MKLocalSearchCompleter`, Android will use Photon (komoot).
 - Maps: MapKit on iOS, Google Maps SDK on Android.
 - No "search by idImpianto" screen; station detail opens from list/map results.
+- App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`; `ios/MyPB/Resources/PrivacyInfo.xcprivacy` must agree with them ("Data Not Collected", no tracking).
 - App icon is rendered from `docs/AppIcon.svg` (1024px, opaque, full-bleed).

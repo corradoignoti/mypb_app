@@ -61,6 +61,23 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 
+  # App Store screenshots (live API); run via scripts/screenshots.sh.
+  # Kept out of the MyPB scheme's test action on purpose.
+  MyPBUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MyPBUITests
+    dependencies:
+      - target: MyPB
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.corradoignoti.mypb.uitests
+        TARGETED_DEVICE_FAMILY: 1
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+
 schemes:
   MyPB:
     build:
@@ -78,3 +95,12 @@ schemes:
       config: Debug
     archive:
       config: Release
+  MyPBScreenshots:
+    build:
+      targets:
+        MyPB: all
+        MyPBUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - MyPBUITests

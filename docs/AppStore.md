@@ -1,0 +1,127 @@
+# App Store Connect: MyPB per iPhone
+
+Testi e risposte da inserire in App Store Connect (lingua principale: italiano).
+Tenere allineati con l'app (`ios/MyPB/Info/`) e con
+https://mypb.fizban.net/privacy-ios.html.
+
+## Informazioni sull'app
+
+| Campo | Valore |
+|---|---|
+| Nome (max 30) | MyPB – Prezzi carburante |
+| Sottotitolo (max 30) | Distributori e prezzi vicini |
+| Bundle ID | it.corradoignoti.mypb |
+| SKU | mypb-ios |
+| Lingua principale | Italiano |
+| Categoria principale | Navigazione |
+| Categoria secondaria | Utility |
+| Copyright | 2026 Corrado Ignoti |
+| Prezzo | Gratis, tutti i paesi (o solo Italia: i dati coprono solo l'Italia) |
+
+Se "MyPB" risultasse già preso come nome, il nome sopra lo evita comunque;
+sulla schermata Home resta `MyPB` (`CFBundleDisplayName`).
+
+## Testo promozionale (max 170, modificabile senza nuova versione)
+
+Trova il distributore più conveniente vicino a te: prezzi ufficiali aggiornati
+ogni giorno, mappa, filtri e indicazioni stradali. Senza pubblicità e senza
+registrazione.
+
+## Descrizione
+
+MyPB ti aiuta a trovare i distributori di carburante più vicini e a confrontarne
+i prezzi, usando i dati ufficiali comunicati dagli impianti al Ministero delle
+Imprese e del Made in Italy (MIMIT).
+
+• Qui attorno: i distributori intorno a te, ordinati per prezzo o in ordine
+alfabetico, con la distanza da dove ti trovi.
+• Benzina, gasolio, GPL e metano: scegli il carburante e vedi subito chi costa
+meno.
+• Mappa: tutti i risultati sulla mappa, con il prezzo accanto a ogni impianto.
+• Cerca un indirizzo: guarda i prezzi in un'altra zona, ad esempio prima di
+partire.
+• Filtri: raggio di ricerca, self o servito, ordine crescente o decrescente.
+• Scheda impianto: tutti i prezzi, self e servito, con data e ora dell'ultima
+comunicazione, gestore e indirizzo.
+• Portami qui: apri le indicazioni in Apple Maps o Google Maps.
+
+Privacy prima di tutto: niente account, niente pubblicità, niente tracciamento.
+La posizione serve solo a cercare i distributori vicini e non viene salvata.
+
+I prezzi sono quelli comunicati dai gestori al MIMIT e possono non essere
+aggiornati in tempo reale: controlla sempre il prezzo esposto alla pompa.
+MyPB non è affiliata al MIMIT né ad alcuna compagnia petrolifera.
+
+## Parole chiave (max 100, separate da virgola, senza spazi)
+
+```
+benzina,gasolio,diesel,gpl,metano,carburante,carburanti,distributori,pompa,prezzi,risparmio,self
+```
+
+(Le parole già nel nome e nel sottotitolo non servono qui.)
+
+## URL
+
+| Campo | Valore |
+|---|---|
+| URL di supporto | https://github.com/corradoignoti/mypb/issues |
+| URL marketing (facoltativo) | https://mypb.fizban.net |
+| URL informativa privacy | https://mypb.fizban.net/privacy-ios.html |
+
+## Privacy dell'app (etichette)
+
+- "Raccogli dati da questa app?" → **No, non raccogliamo dati da questa app**
+  → risultato: *Dati non raccolti*.
+  Motivo: la posizione viene inviata al server solo per rispondere alla
+  richiesta in corso e non viene conservata né collegata all'utente; i log
+  tecnici temporanei per diagnostica rientrano nella raccolta "occasionale"
+  esclusa dalla definizione di Apple. Nessun SDK di terze parti.
+- Tracciamento: no (anche in `PrivacyInfo.xcprivacy`).
+
+## Classificazione per età
+
+Rispondere "No/Nessuno" a tutte le domande (nessun contenuto generato dagli
+utenti, nessun browser web aperto, nessun acquisto) → **4+**.
+
+## Conformità esportazione
+
+`ITSAppUsesNonExemptEncryption = NO` è già nell'Info.plist: solo HTTPS di
+sistema, nessuna domanda al caricamento della build.
+
+## Informazioni per la revisione
+
+- Accesso: non serve un account.
+- Note per il revisore (in inglese):
+
+  > MyPB shows nearby Italian fuel stations and their official prices (open data
+  > from the Italian Ministry MIMIT). Results are limited to Italy. Location is
+  > optional: if you deny it or test from outside Italy, use the search field
+  > "Cerca un indirizzo" and type an Italian address, e.g. "Piazza Venezia, Roma".
+  > No account, no in-app purchases, no ads, no tracking.
+
+- Contatto: nome, telefono ed email del referente (compilati in App Store
+  Connect, non qui).
+
+## Screenshot
+
+iPhone 6,9" (1320×2868), generati con `ios/scripts/screenshots.sh` in
+`docs/screenshots/` (posizione simulata: Roma, Piazza Venezia; prezzi reali al
+momento della cattura). App Store Connect ridimensiona da sola gli altri
+formati iPhone.
+
+1. `01-elenco.png`: elenco per prezzo
+2. `02-mappa.png`: mappa con prezzi
+3. `03-dettaglio.png`: scheda impianto
+4. `04-filtri.png`: filtri
+
+## Primo caricamento (TestFlight)
+
+```bash
+cd ios && xcodegen
+xcodebuild -scheme MyPB -destination 'generic/platform=iOS' -configuration Release \
+  -archivePath build/MyPB.xcarchive archive -allowProvisioningUpdates
+```
+
+Poi Xcode › Window › Organizer › MyPB › *Distribute App* › *App Store Connect*.
+Prima di ogni nuova build incrementare `CURRENT_PROJECT_VERSION` in
+`ios/project.yml` (e `MARKETING_VERSION` per una nuova versione).
