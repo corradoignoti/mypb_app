@@ -6,6 +6,7 @@ options:
   bundleIdPrefix: it.corradoignoti
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   developmentLanguage: it
   xcodeVersion: "27.2"
   createIntermediateGroups: true
@@ -18,6 +19,10 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     GCC_C_LANGUAGE_STANDARD: gnu17
+    # iPhone and Watch apps ship together and must carry the same versions.
+    # Bump CURRENT_PROJECT_VERSION for every upload.
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: 2
   configs:
     Release:
       VALIDATE_PRODUCT: YES
@@ -35,13 +40,13 @@ targets:
       # without regenerating the project.
       - path: MyPB
         type: syncedFolder
+      - path: Common
     dependencies:
       - package: MyPBKit
+      - target: MyPBWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: it.corradoignoti.mypb
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: 1
         TARGETED_DEVICE_FAMILY: 1
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: Apple Development
@@ -61,6 +66,37 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 
+  # Apple Watch app, embedded in the iPhone app but independent: it gets
+  # location and network on the watch, no WatchConnectivity.
+  MyPBWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: MyPBWatch
+        type: syncedFolder
+      - path: Common
+    dependencies:
+      - package: MyPBKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.corradoignoti.mypb.watchkitapp
+        PRODUCT_NAME: MyPB
+        TARGETED_DEVICE_FAMILY: 4
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ENABLE_PREVIEWS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: MyPB
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: it.corradoignoti.mypb
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "MyPB usa la tua posizione solo per trovare i distributori di carburante più vicini a te. La posizione non viene salvata."
+
   # App Store screenshots (live API); run via scripts/screenshots.sh.
   # Kept out of the MyPB scheme's test action on purpose.
   MyPBUITests:
@@ -74,6 +110,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: it.corradoignoti.mypb.uitests
         TARGETED_DEVICE_FAMILY: 1
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+
+  MyPBWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: MyPBWatchUITests
+    dependencies:
+      - target: MyPBWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.corradoignoti.mypb.watchkitapp.uitests
+        TARGETED_DEVICE_FAMILY: 4
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
@@ -104,3 +155,12 @@ schemes:
       config: Debug
       targets:
         - MyPBUITests
+  MyPBWatchScreenshots:
+    build:
+      targets:
+        MyPBWatch: all
+        MyPBWatchUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - MyPBWatchUITests

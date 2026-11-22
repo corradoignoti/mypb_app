@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Native mobile apps for MyPB (find nearby Italian fuel stations, compare prices). They are clients of the **existing backend in a separate repo**, https://github.com/corradoignoti/mypb (Flask API `mypb-api/app.py`, production at `https://mypb-api.fizban.net`). Feature parity with that repo's web frontend (`frontend/app.js`) is the 1.0 goal; it is the reference for behaviour and defaults.
 
-Plan: iOS first (SwiftUI), then Android (Jetpack Compose, `android/` is still empty), then an Apple Watch app after 1.0. UI language is Italian only. 1.0 has no ads, analytics or tracking; keep it that way (privacy labels depend on it).
+Plan: iOS first (SwiftUI) with an Apple Watch app in the same 1.0 release, then Android (Jetpack Compose, `android/` is still empty). UI language is Italian only. 1.0 has no ads, analytics or tracking; keep it that way (privacy labels depend on it).
 
 ## Commands
 
@@ -22,8 +22,8 @@ swift test --filter "FormattingTests/dates"          # single test (Suite/test)
 cd ios && xcodebuild -scheme MyPB -destination 'platform=iOS Simulator,name=iPhone 17' test
 #   single test: add -only-testing:MyPBKitTests/FormattingTests/dates()
 
-# App Store screenshots (live API) into docs/screenshots/<size>/; 6.3 is the required set
-ios/scripts/screenshots.sh        # or: ios/scripts/screenshots.sh 6.9
+# App Store screenshots (live API) into docs/screenshots/<size>/; 6.3 and watch are required
+ios/scripts/screenshots.sh        # or: ios/scripts/screenshots.sh 6.9 | watch
 ```
 
 No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
@@ -33,6 +33,9 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 - **`ios/Packages/MyPBKit`**: local Swift package holding everything that isn't UI: API models, `MyPBClient`, `NearbySearch` query params, Italian number/date formatting, "Portami qui" directions URLs. It must stay UI-free and `Sendable` because the future watchOS app and widgets will link it too (the package already declares iOS 17 / watchOS 10 / macOS 14; macOS only exists so `swift test` runs on the host).
 - **`ios/project.yml`** (XcodeGen) is the source of truth for the Xcode project: targets, build settings, the shared `MyPB` scheme (its test action runs the `MyPBKitTests` package target). `ios/MyPB.xcodeproj` is generated and gitignored; never edit it directly. `ios/MyPB/` is a `syncedFolder` (folder-synchronized group), so new source files need no regeneration. Add new targets (e.g. Watch, widgets) in `project.yml`.
 - App target settings: Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (app target only, not the package), generated Info.plist (`INFOPLIST_KEY_*` build settings, e.g. the location usage string), iPhone only, bundle id `it.corradoignoti.mypb`, `DEVELOPMENT_TEAM = N2B3NFDH5K` (in `project.yml`).
+- **`ios/MyPBWatch`**: watchOS 10+ app (`it.corradoignoti.mypb.watchkitapp`), embedded in the iPhone app but independent (`WKRunsIndependentlyOfCompanionApp`): own location and network, no WatchConnectivity. Scope: cheapest stations near the current position for one fuel, station detail, "Portami qui" via `MKMapItem.openInMaps`. No address search or advanced filters. It has its own `PrivacyInfo.xcprivacy` and Info.plist keys.
+- **`ios/Common`**: source files compiled into both apps (e.g. `LocationProvider`). Code that isn't UI-free can't go in MyPBKit, so share it here.
+- `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` are project-level in `project.yml` so the iPhone and Watch apps always match; bump the build number for every App Store Connect upload.
 - The client is injected through SwiftUI environment (`@Environment(\.mypbClient)`, defined in `MyPBApp.swift`); tests stub the network via `MyPBClient(baseURL:transport:)`.
 
 ## API quirks the models depend on

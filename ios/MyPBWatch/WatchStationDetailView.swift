@@ -1,0 +1,126 @@
+import MapKit
+import MyPBKit
+import SwiftUI
+
+/// Every price of one station (`/gestore/<id>`), a small map and
+/// "Portami qui" in Maps on the watch.
+struct WatchStationDetailView: View {
+    let station: Station
+
+    @Environment(\.mypbClient) private var client
+    @State private var detail: StationDetail?
+    @State private var error: String?
+
+    private var shown: Station { detail?.station ?? station }
+
+    var body: some View {
+        List {
+            Section {
+                prices
+            }
+
+            if let coordinate = shown.locationCoordinate {
+                Section {
+                    Map(initialPosition: .region(MKCoordinateRegion(
+                        center: coordinate, latitudinalMeters: 600, longitudinalMeters: 600))) {
+                        Marker(shown.brand ?? shown.displayName, systemImage: "fuelpump.fill", coordinate: coordinate)
+                    }
+                    .frame(height: 110)
+                    .allowsHitTesting(false)
+                    .listRowInsets(EdgeInsets())
+
+                    Button {
+                        openInMaps(coordinate)
+                    } label: {
+                        Label("Portami qui", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                    }
+                }
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(shown.displayName).font(.footnote)
+                    if let address = shown.address.map(MyPBFormat.displayCase), !address.isEmpty {
+                        Text(address).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if let city = shown.displayCity {
+                        Text(city).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle(shown.brand ?? shown.displayName)
+        .task { await load() }
+    }
+
+    @ViewBuilder private var prices: some View {
+        if let detail {
+            if detail.prices.isEmpty {
+                Text("Nessun prezzo disponibile.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(detail.prices.enumerated()), id: \.offset) { _, price in
+                    WatchPriceRow(price: price)
+                }
+            }
+        } else if let error {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(error).font(.footnote).foregroundStyle(.secondary)
+                Button("Riprova") { Task { await load() } }
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func load() async {
+        do {
+            detail = try await client.stationDetail(id: station.id)
+            error = nil
+        } catch {
+            if detail == nil { self.error = error.localizedDescription }
+        }
+    }
+
+    private func openInMaps(_ coordinate: CLLocationCoordinate2D) {
+        let item: MKMapItem
+        if #available(watchOS 26, *) {
+            item = MKMapItem(
+                location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude),
+                address: nil)
+        } else {
+            item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        }
+        item.name = shown.brand ?? shown.displayName
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+    }
+}
+
+private struct WatchPriceRow: View {
+    let price: FuelPrice
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(price.fuel)
+                    .font(.footnote)
+                    .lineLimit(2)
+                Text(price.isSelfService ? "Self" : "Servito")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Text(MyPBFormat.price(price.price))
+                .font(.headline)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Station {
+    var locationCoordinate: CLLocationCoordinate2D? {
+        coordinate.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+    }
+}

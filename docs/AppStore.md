@@ -23,9 +23,8 @@ sulla schermata Home resta `MyPB` (`CFBundleDisplayName`).
 
 ## Testo promozionale (max 170, modificabile senza nuova versione)
 
-Trova il distributore più conveniente vicino a te: prezzi ufficiali aggiornati
-ogni giorno, mappa, filtri e indicazioni stradali. Senza pubblicità e senza
-registrazione.
+Trova il distributore più conveniente vicino a te, anche da Apple Watch: prezzi
+ufficiali aggiornati ogni giorno, mappa e indicazioni. Niente pubblicità.
 
 ## Descrizione
 
@@ -44,6 +43,10 @@ partire.
 • Scheda impianto: tutti i prezzi, self e servito, con data e ora dell'ultima
 comunicazione, gestore e indirizzo.
 • Portami qui: apri le indicazioni in Apple Maps o Google Maps.
+
+Su Apple Watch: i distributori più economici intorno a te direttamente al polso,
+con tutti i prezzi dell'impianto e «Portami qui» in Mappe. Funziona anche senza
+iPhone vicino.
 
 Privacy prima di tutto: niente account, niente pubblicità, niente tracciamento.
 La posizione serve solo a cercare i distributori vicini e non viene salvata.
@@ -111,7 +114,10 @@ Piazza Venezia; prezzi reali al momento della cattura).
   1206×2622 → `docs/screenshots/6.3/` (iPhone 17). App Store Connect non accetta
   qui i 6,9".
 - Facoltativi: 6,9" (1320×2868) → `docs/screenshots/6.9/` (iPhone 17 Pro Max).
-- iPad e Apple Watch: non servono (app solo iPhone).
+- **Apple Watch** (obbligatori, l'app Watch è inclusa): `scripts/screenshots.sh watch`
+  → `docs/screenshots/watch/` (Series 12 46mm, 416×496). L'ora non si può
+  fissare sul simulatore Watch.
+- iPad: non servono (app solo iPhone).
 
 1. `01-elenco.png`: elenco per prezzo
 2. `02-mappa.png`: mappa con prezzi

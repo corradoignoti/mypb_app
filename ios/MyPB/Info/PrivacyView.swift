@@ -34,6 +34,10 @@ struct PrivacyView: View {
                     Text("L'app ricorda sul dispositivo solo le preferenze di ricerca (carburante, raggio, ordinamento, tipo di servizio). Questi dati non vengono mai inviati al server.")
                 }
 
+                section("Apple Watch") {
+                    Text("L'app per Apple Watch funziona allo stesso modo: se lo consenti, usa la posizione dell'orologio, solo mentre è in uso, e la invia al server MyPB solo per la ricerca richiesta. Sull'orologio ricorda solo il carburante scelto. «Portami qui» apre la destinazione in Mappe di Apple. Puoi revocare il permesso dalle impostazioni di localizzazione dell'orologio.")
+                }
+
                 section("Dati sui distributori e sui prezzi") {
                     Text("I dati su impianti e prezzi provengono dal dataset pubblico del Ministero delle Imprese e del Made in Italy (MIMIT) e non contengono dati personali.")
                 }
