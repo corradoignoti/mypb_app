@@ -22,8 +22,8 @@ swift test --filter "FormattingTests/dates"          # single test (Suite/test)
 cd ios && xcodebuild -scheme MyPB -destination 'platform=iOS Simulator,name=iPhone 17' test
 #   single test: add -only-testing:MyPBKitTests/FormattingTests/dates()
 
-# App Store screenshots (6.9" simulator, live API) into docs/screenshots/
-ios/scripts/screenshots.sh
+# App Store screenshots (live API) into docs/screenshots/<size>/; 6.3 is the required set
+ios/scripts/screenshots.sh        # or: ios/scripts/screenshots.sh 6.9
 ```
 
 No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.

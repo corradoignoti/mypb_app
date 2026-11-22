@@ -104,10 +104,14 @@ sistema, nessuna domanda al caricamento della build.
 
 ## Screenshot
 
-iPhone 6,9" (1320×2868), generati con `ios/scripts/screenshots.sh` in
-`docs/screenshots/` (posizione simulata: Roma, Piazza Venezia; prezzi reali al
-momento della cattura). App Store Connect ridimensiona da sola gli altri
-formati iPhone.
+Generati con `ios/scripts/screenshots.sh [6.3|6.9]` (posizione simulata: Roma,
+Piazza Venezia; prezzi reali al momento della cattura).
+
+- **Obbligatori**: "iPhone with Dynamic Island (medium display)", 6,1"/6,3",
+  1206×2622 → `docs/screenshots/6.3/` (iPhone 17). App Store Connect non accetta
+  qui i 6,9".
+- Facoltativi: 6,9" (1320×2868) → `docs/screenshots/6.9/` (iPhone 17 Pro Max).
+- iPad e Apple Watch: non servono (app solo iPhone).
 
 1. `01-elenco.png`: elenco per prezzo
 2. `02-mappa.png`: mappa con prezzi

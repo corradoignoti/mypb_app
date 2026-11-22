@@ -1,13 +1,20 @@
 #!/bin/zsh
-# Captures App Store screenshots on a 6.9" iPhone simulator (1320x2868).
-# Usage: scripts/screenshots.sh [output dir]   (default: ../docs/screenshots)
+# Captures App Store screenshots on an iPhone simulator.
+# Usage: scripts/screenshots.sh [size]   size: 6.3 (default) or 6.9
+#   6.3 -> iPhone 17         1206x2622  (App Store Connect "medium display", required)
+#   6.9 -> iPhone 17 Pro Max 1320x2868
+# Output: ../docs/screenshots/<size>/
 # Uses the live API, so prices are the real ones at capture time.
 set -euo pipefail
 cd "${0:A:h}/.."
-OUT="${1:-${PWD:h}/docs/screenshots}"
-OUT="${OUT:A}"
-NAME="MyPB Screenshots 6.9"
-TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"
+SIZE="${1:-6.3}"
+case "$SIZE" in
+  6.3) TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17" ;;
+  6.9) TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max" ;;
+  *) echo "Unknown size $SIZE (use 6.3 or 6.9)" >&2; exit 1 ;;
+esac
+OUT="${PWD:h}/docs/screenshots/$SIZE"
+NAME="MyPB Screenshots $SIZE"
 # Roma, Piazza Venezia
 LAT=41.8961 LON=12.4823
 
