@@ -40,6 +40,7 @@ struct StationRow: View {
     var body: some View {
         HStack(spacing: 12) {
             RankBadge(rank: rank)
+            BrandLogoSlot(station: item.station, width: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)

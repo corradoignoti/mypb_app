@@ -12,6 +12,9 @@ public struct Station: Sendable, Hashable, Identifiable {
     public let id: String
     public let operatorName: String?   // gestore
     public let brand: String?          // bandiera
+    /// bandieraLogo: file name of the brand logo ("eni.svg"), nil when the
+    /// brand has none. See `BrandMark`.
+    public let logoFile: String?
     public let kind: String?           // tipoImpianto (Stradale, Autostradale, ...)
     public let name: String?           // nomeImpianto
     public let address: String?        // indirizzo
@@ -21,13 +24,14 @@ public struct Station: Sendable, Hashable, Identifiable {
     public let longitude: Double?
 
     public init(
-        id: String, operatorName: String? = nil, brand: String? = nil, kind: String? = nil,
+        id: String, operatorName: String? = nil, brand: String? = nil, logoFile: String? = nil, kind: String? = nil,
         name: String? = nil, address: String? = nil, city: String? = nil, province: String? = nil,
         latitude: Double? = nil, longitude: Double? = nil
     ) {
         self.id = id
         self.operatorName = operatorName
         self.brand = brand
+        self.logoFile = logoFile
         self.kind = kind
         self.name = name
         self.address = address
@@ -46,7 +50,7 @@ public struct Station: Sendable, Hashable, Identifiable {
 
 extension Station: Decodable {
     enum CodingKeys: String, CodingKey {
-        case idImpianto, gestore, bandiera, tipoImpianto, nomeImpianto
+        case idImpianto, gestore, bandiera, bandieraLogo, tipoImpianto, nomeImpianto
         case indirizzo, comune, provincia, latitudine, longitudine
     }
 
@@ -55,6 +59,8 @@ extension Station: Decodable {
         id = try c.decodeLossyString(forKey: .idImpianto)
         operatorName = try c.decodeIfPresent(String.self, forKey: .gestore)
         brand = try c.decodeIfPresent(String.self, forKey: .bandiera)
+        // optional extra: never fail a station over it (absent before the API added it)
+        logoFile = (try? c.decodeIfPresent(String.self, forKey: .bandieraLogo)) ?? nil
         kind = try c.decodeIfPresent(String.self, forKey: .tipoImpianto)
         name = try c.decodeIfPresent(String.self, forKey: .nomeImpianto)
         address = try c.decodeIfPresent(String.self, forKey: .indirizzo)

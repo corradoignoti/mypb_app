@@ -39,6 +39,13 @@ struct WatchStationDetailView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 2) {
+                    if let brand = shown.brand, !brand.isEmpty {
+                        HStack(spacing: 4) {
+                            BrandLogoView(station: shown, height: 16, maxWidth: 40)
+                            Text(brand).font(.footnote)
+                        }
+                        .padding(.bottom, 2)
+                    }
                     Text(shown.displayName).font(.footnote)
                     if let address = shown.address.map(MyPBFormat.displayCase), !address.isEmpty {
                         Text(address).font(.caption2).foregroundStyle(.secondary)

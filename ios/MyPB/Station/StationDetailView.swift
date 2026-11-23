@@ -32,7 +32,14 @@ struct StationDetailView: View {
 
             Section("Impianto") {
                 row("Nome", shown.displayName)
-                row("Bandiera", shown.brand)
+                if let brand = shown.brand, !brand.isEmpty {
+                    LabeledContent("Bandiera") {
+                        HStack(spacing: 8) {
+                            BrandLogoView(station: shown)
+                            Text(brand)
+                        }
+                    }
+                }
                 row("Gestore", shown.operatorName.map(MyPBFormat.displayCase))
                 row("Tipo impianto", shown.kind)
                 row("Indirizzo", shown.address.map(MyPBFormat.displayCase))

@@ -22,7 +22,7 @@ settings:
     # iPhone and Watch apps ship together and must carry the same versions.
     # Bump CURRENT_PROJECT_VERSION for every upload.
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: 2
+    CURRENT_PROJECT_VERSION: 3
   configs:
     Release:
       VALIDATE_PRODUCT: YES

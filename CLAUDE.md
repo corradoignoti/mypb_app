@@ -45,6 +45,7 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 - Dates: `dtComu`/`ultimaComunicazione` are `dd/MM/yyyy HH:mm:ss` Italian local time (parsed in Europe/Rome); `dataEstrazione` may be ISO or Italian day format; `dataImportazione` is ISO 8601 UTC.
 - API responses use the backend's Italian camelCase keys (`nomeImpianto`, `bandiera`…); Swift models map them to English property names via `CodingKeys`.
 - Test fixtures in `Tests/MyPBKitTests/Fixtures/` are real production responses; refresh them from the live API when the backend response shape changes.
+- `bandieraLogo` (on every station) names a brand logo SVG served at `/v1/logos/<file>`, or is `null`. iOS/watchOS can't render a downloaded SVG, so the apps **bundle copies** in `ios/Common/BrandLogos.xcassets` (namespace `BrandLogo`, image set = file name without `.svg`) and fall back to a coloured initial (same hue hash as the web, `BrandMark` in MyPBKit). When the backend adds a logo to `BRAND_LOGOS`, add the SVG there too and update the credit in `InfoView`.
 - The apps call the `/v1/` routes (the web frontend uses the unprefixed ones) and send `limit` on `/aroundme`. Once an app version is in the stores, backend changes must stay backward compatible.
 
 ## Constraints from earlier decisions

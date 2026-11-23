@@ -38,6 +38,9 @@ struct InfoView: View {
                     Link(destination: InfoLinks.mimitDataset) {
                         Label("Dataset MIMIT", systemImage: "building.columns")
                     }
+                    Text("I loghi delle compagnie (Eni, IP, Q8, Esso, Tamoil, Lukoil e Repsol) provengono da Wikimedia Commons e sono usati senza modifiche. Sono marchi dei rispettivi proprietari, mostrati solo per identificare la bandiera di ogni impianto; MyPB non è affiliata a nessuna di esse. Per le altre bandiere viene mostrata l'iniziale del marchio.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     PriceStatusFooter()
                 } header: {
                     Text("Dati")

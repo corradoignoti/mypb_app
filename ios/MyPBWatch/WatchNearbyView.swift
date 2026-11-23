@@ -94,9 +94,12 @@ private struct WatchStationRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Text(item.station.brand ?? item.station.displayName)
-                .font(.footnote)
-                .lineLimit(1)
+            HStack(spacing: 4) {
+                BrandLogoView(station: item.station, height: 16, maxWidth: 40)
+                Text(item.station.brand ?? item.station.displayName)
+                    .font(.footnote)
+                    .lineLimit(1)
+            }
             if let address = item.station.displayAddress {
                 Text(address)
                     .font(.caption2)

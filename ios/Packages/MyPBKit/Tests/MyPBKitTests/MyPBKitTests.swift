@@ -44,6 +44,10 @@ struct DecodingTests {
         #expect(first.distanceKm > 0)
         // stations without a price for the fuel come last, decoded as nil
         #expect(result.results.last?.price == nil)
+        // bandieraLogo: null for brands without a logo, a file name otherwise
+        #expect(first.station.logoFile == nil)
+        let ip = try #require(result.results.first { $0.station.brand == "Api-Ip" })
+        #expect(ip.station.logoFile == "ip.svg")
     }
 
     @Test func aroundmeAlphabeticalHasNoPrice() throws {
@@ -73,6 +77,15 @@ struct DecodingTests {
         let json = #"{"dataEstrazione":null,"dataImportazione":null,"ultimaComunicazione":null}"#
         let status = try JSONDecoder().decode(PriceStatus.self, from: Data(json.utf8))
         #expect(status.extractionDate == nil)
+    }
+
+    @Test func logoFileMissingOrMalformed() throws {
+        // API versions before bandieraLogo, or an unexpected type: no logo, no failure
+        for extra in ["", #","bandieraLogo": 3"#, #","bandieraLogo": null"#] {
+            let json = #"{"idImpianto": "1", "distanceKm": 1"# + extra + "}"
+            let item = try JSONDecoder().decode(NearbyStation.self, from: Data(json.utf8))
+            #expect(item.station.logoFile == nil)
+        }
     }
 
     @Test func coordinatesAsNumbersOrGarbage() throws {
@@ -236,5 +249,33 @@ struct SearchFiltersTests {
 
         defaults.set(Data("garbage".utf8), forKey: SearchFilters.defaultsKey)
         #expect(SearchFilters.load(from: defaults) == SearchFilters())
+    }
+}
+
+@Suite("Brand mark")
+struct BrandMarkTests {
+    @Test func logoName() {
+        #expect(BrandMark.logoName(forFile: "eni.svg") == "eni")
+        #expect(BrandMark.logoName(forFile: "IP.SVG") == "ip")
+        #expect(BrandMark.logoName(forFile: "q8") == "q8")
+        #expect(BrandMark.logoName(forFile: nil) == nil)
+        #expect(BrandMark.logoName(forFile: "") == nil)
+        #expect(BrandMark.logoName(forFile: "../eni.svg") == nil)
+    }
+
+    @Test func initial() {
+        #expect(BrandMark.initial(of: "Pompe Bianche") == "P")
+        #expect(BrandMark.initial(of: " keropetrol") == "K")
+        #expect(BrandMark.initial(of: "") == "?")
+        #expect(BrandMark.initial(of: nil) == "?")
+    }
+
+    /// Values from the web frontend's brandHue, so colours match the site.
+    @Test func hueMatchesWebApp() {
+        #expect(BrandMark.hue(of: "Pompe Bianche") == 119)
+        #expect(BrandMark.hue(of: "KEROPETROL") == 303)
+        #expect(BrandMark.hue(of: " Retitalia ") == 255)
+        #expect(BrandMark.hue(of: "àèì") == 212)
+        #expect(BrandMark.hue(of: nil) == 0)
     }
 }
