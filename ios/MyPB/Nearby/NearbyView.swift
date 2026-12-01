@@ -2,8 +2,10 @@ import MapKit
 import MyPBKit
 import SwiftUI
 
-/// "Qui attorno": stations around the user (or a searched address), as a
-/// list or a map. Mirrors the web app's "Distributori" tab.
+/// "Qui attorno": stations around the user (or a searched address), on a
+/// full-screen map or as a list. Mirrors the web app's "Distributori" tab.
+/// Controls float over the content in Liquid Glass: origin and fuel on top,
+/// map/list switch and address search in the bottom toolbar.
 struct NearbyView: View {
     enum Display { case list, map }
 
@@ -12,21 +14,21 @@ struct NearbyView: View {
 
     @State private var model = NearbyModel()
     @State private var completer = AddressCompleter()
-    @State private var display = Display.list
+    @State private var display = Display.map
     @State private var isSearchingAddress = false
     @State private var showingFilters = false
     @State private var showingInfo = false
     @State private var addressError: String?
+    @Namespace private var glass
 
     var body: some View {
         NavigationStack {
             content
-                .safeAreaInset(edge: .top, spacing: 0) { header }
+                .safeAreaBar(edge: .top) { header }
                 .navigationTitle("Qui attorno")
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(
                     text: $completer.query, isPresented: $isSearchingAddress,
-                    placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Cerca un indirizzo")
                 .searchSuggestions { suggestions }
                 .onSubmit(of: .search) { submitAddress() }
@@ -59,6 +61,7 @@ struct NearbyView: View {
                 } actions: {
                     if let wider = SearchFilters.radiusChoices.first(where: { $0 > result.radiusKm }) {
                         Button("Cerca entro \(MyPBFormat.number(wider)) km") { model.filters.radiusKm = wider }
+                            .buttonStyle(.glassProminent)
                     }
                 }
             } else {
@@ -86,8 +89,9 @@ struct NearbyView: View {
                 Button("Apri Impostazioni") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 Button("Cerca un indirizzo") { isSearchingAddress = true }
+                    .buttonStyle(.glass)
             }
         case .locationUnavailable:
             ContentUnavailableView {
@@ -110,46 +114,68 @@ struct NearbyView: View {
 
     private var retryButton: some View {
         Button("Riprova") { Task { await model.search(using: client) } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
     }
 
     // MARK: - Header: origin + fuel
 
+    /// Floating glass controls: where the search starts from (tap to search
+    /// an address), a way back to the current position, and the fuel.
     private var header: some View {
-        VStack(spacing: 10) {
+        GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                switch model.origin {
-                case .currentLocation:
-                    Label("La tua posizione", systemImage: "location.fill")
-                case .place(let place):
-                    Label(place.title, systemImage: "mappin.and.ellipse")
-                        .lineLimit(1)
+                Button {
+                    isSearchingAddress = true
+                } label: {
+                    HStack(spacing: 6) {
+                        switch model.origin {
+                        case .currentLocation:
+                            Label("La tua posizione", systemImage: "location.fill")
+                        case .place(let place):
+                            Label(place.title, systemImage: "mappin.and.ellipse")
+                        }
+                        if model.isLoading && model.result != nil {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                    .lineLimit(1)
+                    .labelStyle(OriginLabelStyle())
                 }
-                Spacer(minLength: 4)
-                if model.isLoading && model.result != nil {
-                    ProgressView()
-                }
+                .accessibilityHint("Cerca un indirizzo")
+                .glassEffectID("origin", in: glass)
+
                 if model.origin != .currentLocation {
                     Button("Usa posizione", systemImage: "location") {
-                        model.origin = .currentLocation
+                        withAnimation { model.origin = .currentLocation }
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .labelStyle(.iconOnly)
+                    .buttonBorderShape(.circle)
+                    .glassEffectID("current", in: glass)
                 }
-            }
-            .font(.subheadline)
-            .labelStyle(OriginLabelStyle())
 
-            if model.filters.sort == .price {
-                Picker("Carburante", selection: $model.filters.fuel) {
-                    ForEach(Fuel.allCases) { Text($0.displayName).tag($0) }
+                Spacer(minLength: 0)
+
+                if model.filters.sort == .price {
+                    Menu {
+                        Picker("Carburante", selection: $model.filters.fuel) {
+                            ForEach(Fuel.allCases) { Text($0.displayName).tag($0) }
+                        }
+                    } label: {
+                        Label(model.filters.fuel.displayName, systemImage: "fuelpump.fill")
+                    }
+                    .accessibilityLabel("Carburante: \(model.filters.fuel.displayName)")
+                    .glassEffectID("fuel", in: glass)
                 }
-                .pickerStyle(.segmented)
             }
+            .font(.subheadline.weight(.medium))
+            .buttonStyle(.glass)
+            .controlSize(.large)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.bar)
+        .padding(.bottom, 8)
+        .animation(.smooth, value: model.origin)
+        .animation(.smooth, value: model.filters.sort)
     }
 
     // MARK: - Address search
@@ -198,16 +224,16 @@ struct NearbyView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button("Filtri", systemImage: "line.3.horizontal.decrease.circle") {
-                showingFilters = true
-            }
-        }
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Informazioni", systemImage: "info.circle") {
+            Button("Informazioni", systemImage: "info") {
                 showingInfo = true
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
+            Button("Filtri", systemImage: "line.3.horizontal.decrease") {
+                showingFilters = true
+            }
+        }
+        ToolbarItem(placement: .bottomBar) {
             switch display {
             case .list:
                 Button("Mappa", systemImage: "map") { display = .map }
@@ -215,6 +241,8 @@ struct NearbyView: View {
                 Button("Elenco", systemImage: "list.bullet") { display = .list }
             }
         }
+        ToolbarSpacer(.fixed, placement: .bottomBar)
+        DefaultToolbarItem(kind: .search, placement: .bottomBar)
     }
 }
 

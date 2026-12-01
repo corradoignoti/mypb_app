@@ -45,7 +45,7 @@ struct FiltersView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fine") { dismiss() }
+                    Button("Fine", role: .confirm) { dismiss() }
                 }
             }
         }

@@ -22,7 +22,11 @@ final class ScreenshotTests: XCTestCase {
         app.launch()
         allowLocationIfAsked()
 
-        // 1. List of nearby stations
+        // 1. List of nearby stations. The app opens on the map; the list is
+        // where results can be awaited reliably, so it goes first.
+        let listButton = app.buttons["Elenco"]
+        XCTAssertTrue(listButton.waitForExistence(timeout: 10))
+        listButton.tap()
         // Station rows are NavigationLinks whose label ends with the distance.
         let firstRow = app.buttons.matching(NSPredicate(format: "label CONTAINS ' km'")).firstMatch
         XCTAssertTrue(firstRow.waitForExistence(timeout: 30), "No results loaded")
@@ -30,10 +34,10 @@ final class ScreenshotTests: XCTestCase {
         snap("01-elenco")
 
         // 2. Map
-        app.navigationBars.buttons["Mappa"].tap()
+        app.buttons["Mappa"].tap()
         sleep(4)  // let tiles load
         snap("02-mappa")
-        app.navigationBars.buttons["Elenco"].tap()
+        app.buttons["Elenco"].tap()
 
         // 3. Station detail
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10))

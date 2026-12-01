@@ -21,7 +21,7 @@ struct StationDetailView: View {
                         center: coordinate, latitudinalMeters: 700, longitudinalMeters: 700))) {
                         Marker(shown.brand ?? shown.displayName, systemImage: "fuelpump.fill", coordinate: coordinate)
                     }
-                    .frame(height: 180)
+                    .frame(height: 220)
                     .listRowInsets(EdgeInsets())
                 }
             }
@@ -48,10 +48,13 @@ struct StationDetailView: View {
         }
         .navigationTitle(shown.brand ?? shown.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                DirectionsMenu(station: shown)
-            }
+        // floating over the list rather than in the toolbar: the navigation
+        // bar draws its own glass and ignores the prominent style on a Menu
+        .safeAreaBar(edge: .bottom) {
+            DirectionsMenu(station: shown)
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .padding(.bottom, 8)
         }
         .task { await load() }
         .refreshable { await load() }
@@ -72,6 +75,7 @@ struct StationDetailView: View {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
                 Button("Riprova") { Task { await load() } }
+                    .buttonStyle(.glass)
             }
         } else {
             ProgressView()

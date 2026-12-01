@@ -61,7 +61,7 @@ final class AddressCompleter: NSObject, MKLocalSearchCompleterDelegate {
     private func search(_ request: MKLocalSearch.Request, title: String?) async throws -> Place {
         let response = try await MKLocalSearch(request: request).start()
         guard let item = response.mapItems.first else { throw Failure.notFound }
-        let coordinate = item.placemark.coordinate
+        let coordinate = item.location.coordinate
         return Place(
             title: title ?? item.name ?? query,
             latitude: coordinate.latitude,

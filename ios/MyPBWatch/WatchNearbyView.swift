@@ -72,6 +72,7 @@ struct WatchNearbyView: View {
                 }
                 if problem != .locationDenied {
                     Button("Riprova") { Task { await model.search(using: client) } }
+                        .buttonStyle(.glassProminent)
                 }
             }
             .multilineTextAlignment(.center)

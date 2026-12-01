@@ -59,7 +59,8 @@ struct StationMapView: View {
         .safeAreaInset(edge: .bottom) {
             if let selected = ranked.first(where: { $0.item.id == selection }) {
                 StationCallout(rank: selected.rank, item: selected.item, showsPrice: result.sort == .price)
-                    .padding()
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -91,9 +92,9 @@ private struct StationPin: View {
     var body: some View {
         VStack(spacing: 0) {
             BrandLogoView(station: station, height: 22, maxWidth: 52)
-                .padding(4)
-                .background(.background, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8)
+                .padding(5)
+                .background(.background, in: .rect(cornerRadius: 11))
+                .overlay(RoundedRectangle(cornerRadius: 11)
                     .strokeBorder(Color.accentColor, lineWidth: isSelected ? 2.5 : 1.5))
             Triangle()
                 .fill(Color.accentColor)
@@ -105,11 +106,12 @@ private struct StationPin: View {
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
-                .frame(minWidth: 17, minHeight: 17)
+                .frame(minWidth: 18, minHeight: 18)
                 .background(Color.accentColor, in: Capsule())
+                .overlay(Capsule().strokeBorder(.background, lineWidth: 1.5))
                 .offset(x: -7, y: -7)
         }
-        .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
         .scaleEffect(isSelected ? 1.2 : 1, anchor: .bottom)
         .animation(.snappy, value: isSelected)
         .accessibilityElement(children: .ignore)
@@ -129,26 +131,27 @@ private struct Triangle: Shape {
     }
 }
 
-/// Card shown over the map for the selected pin (the web app's popup).
+/// Glass card floating over the map for the selected pin (the web app's popup).
 private struct StationCallout: View {
     let rank: Int
     let item: NearbyStation
     let showsPrice: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             StationRow(rank: rank, item: item, showsPrice: showsPrice)
-            HStack {
+            HStack(spacing: 10) {
                 NavigationLink(value: item.station) {
                     Label("Dettagli e prezzi", systemImage: "info.circle")
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 DirectionsMenu(station: item.station)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
             }
-            .controlSize(.small)
+            .controlSize(.large)
         }
-        .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(18)
+        .glassEffect(.regular, in: .rect(cornerRadius: 32))
     }
 }

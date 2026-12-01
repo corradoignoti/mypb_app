@@ -33,7 +33,11 @@ struct WatchStationDetailView: View {
                         openInMaps(coordinate)
                     } label: {
                         Label("Portami qui", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.glassProminent)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
             }
 
@@ -91,14 +95,9 @@ struct WatchStationDetailView: View {
     }
 
     private func openInMaps(_ coordinate: CLLocationCoordinate2D) {
-        let item: MKMapItem
-        if #available(watchOS 26, *) {
-            item = MKMapItem(
-                location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude),
-                address: nil)
-        } else {
-            item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
-        }
+        let item = MKMapItem(
+            location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude),
+            address: nil)
         item.name = shown.brand ?? shown.displayName
         item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
     }

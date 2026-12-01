@@ -8,7 +8,8 @@ as the web app (`https://mypb-api.fizban.net`).
 mypb_app/
 ├── ios/
 │   ├── project.yml            XcodeGen spec for MyPB.xcodeproj (generated, not committed)
-│   ├── MyPB/                  iPhone app sources + assets (SwiftUI, iOS 17+); Apple Watch target later
+│   ├── MyPB/                  iPhone app sources + assets (SwiftUI, Liquid Glass, iOS 26+)
+│   ├── MyPBWatch/             Apple Watch app (watchOS 26+)
 │   └── Packages/MyPBKit/      models, API client, formatting — shared by iPhone, Watch, widgets
 ├── android/                   Jetpack Compose app (to do)
 └── docs/                      icon source, API notes, store checklists

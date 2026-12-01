@@ -75,8 +75,8 @@ struct InfoView: View {
             .navigationTitle("Informazioni")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fine") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Chiudi", role: .close) { dismiss() }
                 }
             }
         }
