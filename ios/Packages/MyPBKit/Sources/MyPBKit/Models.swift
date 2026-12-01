@@ -121,6 +121,19 @@ public struct NearbySearchResult: Sendable, Hashable, Decodable {
 
     /// True when `limit` dropped some stations within the radius.
     public var isTruncated: Bool { (total ?? count) > count }
+
+    /// The station with the lowest price for the searched fuel, with its
+    /// 1-based position in `results` (the rank shown on list rows and pins).
+    /// Ties go to the nearest. `nil` when no result has a price (alphabetical
+    /// sort, or no station sells the fuel), and when the results are the
+    /// most expensive ones cut by `limit`: the real cheapest isn't among them.
+    public var cheapest: (rank: Int, item: NearbyStation)? {
+        if isTruncated && order == .descending { return nil }
+        return results.enumerated()
+            .compactMap { index, item in item.price.map { (rank: index + 1, item: item, price: $0) } }
+            .min { ($0.price, $0.item.distanceKm) < ($1.price, $1.item.distanceKm) }
+            .map { (rank: $0.rank, item: $0.item) }
+    }
 }
 
 /// A single price line of a station (`/gestore` → `prezzi[]`).

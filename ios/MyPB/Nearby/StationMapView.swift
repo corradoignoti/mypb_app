@@ -27,7 +27,8 @@ struct StationMapView: View {
     }
 
     var body: some View {
-        Map(position: $position, selection: $selection) {
+        let cheapest = result.cheapest  // once per body: it walks all the results
+        return Map(position: $position, selection: $selection) {
             MapCircle(center: center, radius: result.radiusKm * 1000)
                 .foregroundStyle(.blue.opacity(0.06))
                 .stroke(.blue.opacity(0.35), lineWidth: 1)
@@ -42,7 +43,8 @@ struct StationMapView: View {
             ForEach(ranked, id: \.item.id) { entry in
                 Annotation(title(for: entry.item), coordinate: entry.coordinate, anchor: .bottom) {
                     StationPin(rank: entry.rank, station: entry.item.station,
-                               isSelected: selection == entry.item.id)
+                               isSelected: selection == entry.item.id,
+                               isCheapest: cheapest?.item.id == entry.item.id)
                 }
                 .tag(entry.item.id)
             }
@@ -62,6 +64,21 @@ struct StationMapView: View {
                     .padding(.horizontal)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let cheapest {
+                // tap: select its pin, whose callout has details and directions
+                Button {
+                    selection = cheapest.item.id
+                } label: {
+                    CheapestStationCard(rank: cheapest.rank, item: cheapest.item)
+                        .padding(18)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 32))
+                .accessibilityHint("Mostra sulla mappa")
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.snappy, value: selection)
@@ -88,6 +105,10 @@ private struct StationPin: View {
     let rank: Int
     let station: Station
     let isSelected: Bool
+    /// Drawn in `Color.cheapest`, like its "Il più economico" card.
+    var isCheapest = false
+
+    private var color: Color { isCheapest ? .cheapest : .accentColor }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -95,9 +116,9 @@ private struct StationPin: View {
                 .padding(5)
                 .background(.background, in: .rect(cornerRadius: 11))
                 .overlay(RoundedRectangle(cornerRadius: 11)
-                    .strokeBorder(Color.accentColor, lineWidth: isSelected ? 2.5 : 1.5))
+                    .strokeBorder(color, lineWidth: isSelected || isCheapest ? 2.5 : 1.5))
             Triangle()
-                .fill(Color.accentColor)
+                .fill(color)
                 .frame(width: 10, height: 6)
         }
         .overlay(alignment: .topLeading) {
@@ -107,7 +128,7 @@ private struct StationPin: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(Color.accentColor, in: Capsule())
+                .background(color, in: Capsule())
                 .overlay(Capsule().strokeBorder(.background, lineWidth: 1.5))
                 .offset(x: -7, y: -7)
         }
@@ -115,7 +136,7 @@ private struct StationPin: View {
         .scaleEffect(isSelected ? 1.2 : 1, anchor: .bottom)
         .animation(.snappy, value: isSelected)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(rank). \(station.brand ?? station.name ?? "")")
+        .accessibilityLabel("\(rank). \(station.brand ?? station.name ?? "")\(isCheapest ? ", il più economico" : "")")
     }
 }
 

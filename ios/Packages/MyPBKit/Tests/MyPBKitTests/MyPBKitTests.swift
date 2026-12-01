@@ -56,6 +56,36 @@ struct DecodingTests {
         #expect(result.results.allSatisfy { $0.price == nil })
     }
 
+    @Test func cheapestStation() throws {
+        let byPrice = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_price"))
+        let cheapest = try #require(byPrice.cheapest)
+        #expect(cheapest.rank == 1)
+        #expect(cheapest.item.station.id == "54235")
+
+        let alpha = try JSONDecoder().decode(NearbySearchResult.self, from: fixture("aroundme_alpha"))
+        #expect(alpha.cheapest == nil)
+    }
+
+    @Test func cheapestTiesAndDescendingOrder() throws {
+        func result(order: String, total: Int) throws -> NearbySearchResult {
+            let json = """
+            {"center":{"lat":41.9,"lon":12.5},"radiusKm":5,"sort":"price","order":"\(order)",
+             "count":3,"total":\(total),"results":[
+              {"idImpianto":"a","distanceKm":3,"prezzo":1.9},
+              {"idImpianto":"b","distanceKm":2,"prezzo":1.8},
+              {"idImpianto":"c","distanceKm":1,"prezzo":1.8}]}
+            """
+            return try JSONDecoder().decode(NearbySearchResult.self, from: Data(json.utf8))
+        }
+        // same price: the nearest wins, with its position in the results
+        let full = try #require(try result(order: "desc", total: 3).cheapest)
+        #expect(full.item.station.id == "c")
+        #expect(full.rank == 3)
+        // the most expensive stations cut by limit: the cheapest isn't there
+        #expect(try result(order: "desc", total: 10).cheapest == nil)
+        #expect(try result(order: "asc", total: 10).cheapest?.item.station.id == "c")
+    }
+
     @Test func gestoreDetail() throws {
         let detail = try JSONDecoder().decode(StationDetail.self, from: fixture("gestore"))
         #expect(detail.station.name == "UNION - TRIONFALE")

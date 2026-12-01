@@ -6,6 +6,62 @@ extension Station {
     var locationCoordinate: CLLocationCoordinate2D? {
         coordinate.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
     }
+
+    /// Name for lists: the brand, except for unbranded ("Pompe Bianche")
+    /// stations, where every row would read the same: those show the name.
+    var listTitle: String {
+        if let brand, !brand.isEmpty, brand.caseInsensitiveCompare("Pompe Bianche") != .orderedSame {
+            return brand
+        }
+        return displayName
+    }
+}
+
+/// Colour marking the cheapest station, on its card and its map pin.
+extension Color {
+    static let cheapest = Color.green
+}
+
+/// "Il più economico in zona": the cheapest result, shown on top of the
+/// list and floating over the map. The caller adds the container (list row
+/// or glass card) and the action.
+struct CheapestStationCard: View {
+    let rank: Int
+    let item: NearbyStation
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Il più economico in zona", systemImage: "tag.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.cheapest)
+                HStack(spacing: 8) {
+                    BrandLogoView(station: item.station, height: 20, maxWidth: 44)
+                    Text(item.station.listTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+                Text(details)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let price = item.price {
+                Text(MyPBFormat.price(price))
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "N. 1 · 0,94 km · Via Roma 1"
+    private var details: String {
+        var parts = ["N. \(rank)", MyPBFormat.distance(item.distanceKm)]
+        if let address = item.station.displayAddress { parts.append(address) }
+        return parts.joined(separator: " · ")
+    }
 }
 
 /// Numbered circle matching the map pins, like the web app's "#" column.

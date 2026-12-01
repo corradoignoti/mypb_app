@@ -7,6 +7,14 @@ struct StationListView: View {
 
     var body: some View {
         List {
+            if let cheapest = result.cheapest {
+                Section {
+                    NavigationLink(value: cheapest.item.station) {
+                        CheapestStationCard(rank: cheapest.rank, item: cheapest.item)
+                    }
+                    .listRowBackground(Color.cheapest.opacity(0.12))
+                }
+            }
             Section {
                 ForEach(Array(result.results.enumerated()), id: \.element.id) { index, item in
                     NavigationLink(value: item.station) {
@@ -42,7 +50,7 @@ struct StationRow: View {
             RankBadge(rank: rank)
             BrandLogoSlot(station: item.station, width: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(item.station.listTitle)
                     .font(.headline)
                     .lineLimit(1)
                 if let address = item.station.displayAddress {
@@ -72,14 +80,5 @@ struct StationRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// The brand, except for unbranded ("Pompe Bianche") stations, where
-    /// every row would read the same: those show the station name.
-    private var title: String {
-        if let brand = item.station.brand, !brand.isEmpty, brand.caseInsensitiveCompare("Pompe Bianche") != .orderedSame {
-            return brand
-        }
-        return item.station.displayName
     }
 }
