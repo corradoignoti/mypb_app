@@ -13,7 +13,7 @@
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>
-			<!-- SearchFilters saves search preferences (fuel, radius, sort, service type) on device -->
+			<!-- SearchPreferences saves the default search (fuel, radius) on device -->
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>

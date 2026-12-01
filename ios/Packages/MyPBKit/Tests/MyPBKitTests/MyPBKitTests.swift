@@ -280,6 +280,22 @@ struct SearchFiltersTests {
         defaults.set(Data("garbage".utf8), forKey: SearchFilters.defaultsKey)
         #expect(SearchFilters.load(from: defaults) == SearchFilters())
     }
+
+    @Test func preferences() throws {
+        let defaults = try #require(UserDefaults(suiteName: "SearchPreferencesTests"))
+        defaults.removePersistentDomain(forName: "SearchPreferencesTests")
+        #expect(SearchPreferences.load(from: defaults) == SearchPreferences())
+        #expect(SearchPreferences().filters == SearchFilters())
+
+        // earlier builds only saved the last filters: keep their fuel and radius
+        SearchFilters(fuel: .metano, radiusKm: 5, sort: .alphabetical).save(to: defaults)
+        #expect(SearchPreferences.load(from: defaults) == SearchPreferences(fuel: .metano, radiusKm: 5))
+
+        let preferences = SearchPreferences(fuel: .gasolio, radiusKm: 10)
+        preferences.save(to: defaults)
+        #expect(SearchPreferences.load(from: defaults) == preferences)
+        #expect(preferences.filters == SearchFilters(fuel: .gasolio, radiusKm: 10))
+    }
 }
 
 @Suite("Brand mark")

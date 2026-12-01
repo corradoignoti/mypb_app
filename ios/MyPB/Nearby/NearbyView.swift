@@ -17,7 +17,7 @@ struct NearbyView: View {
     @State private var display = Display.map
     @State private var isSearchingAddress = false
     @State private var showingFilters = false
-    @State private var showingInfo = false
+    @State private var showingSettings = false
     @State private var addressError: String?
     @Namespace private var glass
 
@@ -34,9 +34,11 @@ struct NearbyView: View {
                 .onSubmit(of: .search) { submitAddress() }
                 .toolbar { toolbar }
                 .sheet(isPresented: $showingFilters) {
-                    FiltersView(filters: $model.filters)
+                    FiltersView(filters: $model.filters, defaults: model.preferences.filters)
                 }
-                .sheet(isPresented: $showingInfo) { InfoView() }
+                .sheet(isPresented: $showingSettings) {
+                    SettingsView(preferences: $model.preferences)
+                }
                 .alert("Indirizzo non trovato", isPresented: .constant(addressError != nil)) {
                     Button("OK") { addressError = nil }
                 } message: {
@@ -224,8 +226,8 @@ struct NearbyView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button("Informazioni", systemImage: "info") {
-                showingInfo = true
+            Button("Impostazioni", systemImage: "gearshape") {
+                showingSettings = true
             }
         }
         ToolbarItem(placement: .topBarTrailing) {

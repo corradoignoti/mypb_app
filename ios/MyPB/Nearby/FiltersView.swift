@@ -1,9 +1,12 @@
 import MyPBKit
 import SwiftUI
 
-/// The web app's "Ricerca avanzata" fields. Changes apply immediately.
+/// The web app's "Ricerca avanzata" fields. Changes apply immediately and
+/// last until the app quits; the saved defaults live in Impostazioni.
 struct FiltersView: View {
     @Binding var filters: SearchFilters
+    /// What "Ripristina predefiniti" goes back to: the saved preferences.
+    let defaults: SearchFilters
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -37,8 +40,8 @@ struct FiltersView: View {
                     }
                 }
                 Section {
-                    Button("Ripristina predefiniti") { filters = SearchFilters() }
-                        .disabled(filters == SearchFilters())
+                    Button("Ripristina predefiniti") { filters = defaults }
+                        .disabled(filters == defaults)
                 }
             }
             .navigationTitle("Filtri")

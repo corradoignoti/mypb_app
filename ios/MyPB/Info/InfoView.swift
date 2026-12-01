@@ -11,75 +11,67 @@ enum InfoLinks {
 }
 
 /// "Informazioni": the web app's about page, plus privacy and version.
+/// Pushed from Impostazioni.
 struct InfoView: View {
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("MyPB")
-                            .font(.title2.bold())
-                        Text("Trova i distributori di carburante più vicini a te o a un indirizzo, confrontane i prezzi e consulta i dettagli di ogni impianto.")
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section {
-                    Text("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico.")
-                } header: {
-                    Text("Come funziona")
-                }
-
-                Section {
-                    Text("Anagrafica degli impianti e prezzi provengono dal dataset pubblico «Carburanti – prezzi praticati e anagrafica degli impianti» del Ministero delle Imprese e del Made in Italy (MIMIT), aggiornato una volta al giorno.")
-                    Link(destination: InfoLinks.mimitDataset) {
-                        Label("Dataset MIMIT", systemImage: "building.columns")
-                    }
-                    Text("I loghi delle compagnie (Eni, IP, Q8, Esso, Tamoil, Lukoil e Repsol) provengono da Wikimedia Commons e sono usati senza modifiche. Sono marchi dei rispettivi proprietari, mostrati solo per identificare la bandiera di ogni impianto; MyPB non è affiliata a nessuna di esse. Per le altre bandiere viene mostrata l'iniziale del marchio.")
-                        .font(.footnote)
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("MyPB")
+                        .font(.title2.bold())
+                    Text("Trova i distributori di carburante più vicini a te o a un indirizzo, confrontane i prezzi e consulta i dettagli di ogni impianto.")
                         .foregroundStyle(.secondary)
-                    PriceStatusFooter()
-                } header: {
-                    Text("Dati")
-                } footer: {
-                    Text("I prezzi sono quelli comunicati dai gestori al Ministero e possono differire da quelli esposti alla pompa.")
                 }
+                .padding(.vertical, 4)
+            }
 
-                Section {
-                    NavigationLink {
-                        PrivacyView()
-                    } label: {
-                        Label("Informativa sulla privacy", systemImage: "hand.raised")
-                    }
+            Section {
+                Text("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico.")
+            } header: {
+                Text("Come funziona")
+            }
+
+            Section {
+                Text("Anagrafica degli impianti e prezzi provengono dal dataset pubblico «Carburanti – prezzi praticati e anagrafica degli impianti» del Ministero delle Imprese e del Made in Italy (MIMIT), aggiornato una volta al giorno.")
+                Link(destination: InfoLinks.mimitDataset) {
+                    Label("Dataset MIMIT", systemImage: "building.columns")
                 }
+                Text("I loghi delle compagnie (Eni, IP, Q8, Esso, Tamoil, Lukoil e Repsol) provengono da Wikimedia Commons e sono usati senza modifiche. Sono marchi dei rispettivi proprietari, mostrati solo per identificare la bandiera di ogni impianto; MyPB non è affiliata a nessuna di esse. Per le altre bandiere viene mostrata l'iniziale del marchio.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                PriceStatusFooter()
+            } header: {
+                Text("Dati")
+            } footer: {
+                Text("I prezzi sono quelli comunicati dai gestori al Ministero e possono differire da quelli esposti alla pompa.")
+            }
 
-                Section {
-                    Link(destination: InfoLinks.sourceCode) {
-                        Label("Codice sorgente su GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
-                    }
-                    Link(destination: InfoLinks.issues) {
-                        Label("Segnala un problema", systemImage: "exclamationmark.bubble")
-                    }
-                    Link(destination: InfoLinks.author) {
-                        Label("Corrado Ignoti", systemImage: "person")
-                    }
-                } header: {
-                    Text("Progetto")
-                } footer: {
-                    Text("MyPB \(Self.version) · Gratuita, senza pubblicità e senza tracciamento.")
+            Section {
+                NavigationLink {
+                    PrivacyView()
+                } label: {
+                    Label("Informativa sulla privacy", systemImage: "hand.raised")
                 }
             }
-            .navigationTitle("Informazioni")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Chiudi", role: .close) { dismiss() }
+
+            Section {
+                Link(destination: InfoLinks.sourceCode) {
+                    Label("Codice sorgente su GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
+                Link(destination: InfoLinks.issues) {
+                    Label("Segnala un problema", systemImage: "exclamationmark.bubble")
+                }
+                Link(destination: InfoLinks.author) {
+                    Label("Corrado Ignoti", systemImage: "person")
+                }
+            } header: {
+                Text("Progetto")
+            } footer: {
+                Text("MyPB \(Self.version) · Gratuita, senza pubblicità e senza tracciamento.")
             }
         }
+        .navigationTitle("Informazioni")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     /// "1.0 (3)" from the bundle.
@@ -92,5 +84,5 @@ struct InfoView: View {
 }
 
 #Preview {
-    InfoView()
+    NavigationStack { InfoView() }
 }

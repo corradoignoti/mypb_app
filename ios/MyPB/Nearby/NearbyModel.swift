@@ -24,9 +24,16 @@ final class NearbyModel {
     }
 
     var origin: SearchOrigin = .currentLocation
-    var filters = SearchFilters.load() {
-        didSet { filters.save() }
+    /// Saved in Impostazioni; a change applies to the current search too.
+    var preferences = SearchPreferences.load() {
+        didSet {
+            preferences.save()
+            filters.fuel = preferences.fuel
+            filters.radiusKm = preferences.radiusKm
+        }
     }
+    /// Start from the saved preferences; changes last until the app quits.
+    var filters = SearchPreferences.load().filters
 
     /// Last successful search; kept on screen while a new one runs.
     private(set) var result: NearbySearchResult?

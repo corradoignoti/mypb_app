@@ -1,8 +1,8 @@
 import Foundation
 
 /// The user-tunable part of a nearby search (everything but the position).
-/// Persisted between launches so the preferred fuel sticks; the watch app
-/// and widgets will read the same preferences.
+/// The watch app persists these between launches so its fuel sticks; the
+/// iPhone app keeps them for the session and stores `SearchPreferences`.
 public struct SearchFilters: Sendable, Hashable, Codable {
     public var fuel: Fuel
     public var radiusKm: Double
