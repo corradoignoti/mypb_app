@@ -40,9 +40,11 @@ struct StationMapView: View {
             }
 
             ForEach(ranked, id: \.item.id) { entry in
-                Marker(title(for: entry.item), monogram: Text("\(entry.rank)"), coordinate: entry.coordinate)
-                    .tint(Color.accentColor)
-                    .tag(entry.item.id)
+                Annotation(title(for: entry.item), coordinate: entry.coordinate, anchor: .bottom) {
+                    StationPin(rank: entry.rank, station: entry.item.station,
+                               isSelected: selection == entry.item.id)
+                }
+                .tag(entry.item.id)
             }
         }
         .mapControls {
@@ -76,6 +78,54 @@ struct StationMapView: View {
         return .region(MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: result.center.lat, longitude: result.center.lon),
             latitudinalMeters: meters, longitudinalMeters: meters))
+    }
+}
+
+/// Map pin for a station: its brand logo (or initial) in a bubble pointing at
+/// the station, with the result's rank as a badge.
+private struct StationPin: View {
+    let rank: Int
+    let station: Station
+    let isSelected: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BrandLogoView(station: station, height: 22, maxWidth: 52)
+                .padding(4)
+                .background(.background, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, lineWidth: isSelected ? 2.5 : 1.5))
+            Triangle()
+                .fill(Color.accentColor)
+                .frame(width: 10, height: 6)
+        }
+        .overlay(alignment: .topLeading) {
+            Text("\(rank)")
+                .font(.caption2.bold())
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 17, minHeight: 17)
+                .background(Color.accentColor, in: Capsule())
+                .offset(x: -7, y: -7)
+        }
+        .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+        .scaleEffect(isSelected ? 1.2 : 1, anchor: .bottom)
+        .animation(.snappy, value: isSelected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(rank). \(station.brand ?? station.name ?? "")")
+    }
+}
+
+/// Downward-pointing tip under the pin bubble.
+private struct Triangle: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
 
