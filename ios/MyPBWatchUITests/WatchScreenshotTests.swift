@@ -21,20 +21,26 @@ final class WatchScreenshotTests: XCTestCase {
         app.launch()
         allowLocationIfAsked()
 
-        // 1. Cheapest stations nearby
-        let firstRow = app.buttons.matching(NSPredicate(format: "label CONTAINS ' km'")).firstMatch
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 30), "No results loaded")
+        // 1. The cheapest station, the first page
+        XCTAssertTrue(app.buttons["Dettagli e prezzi"].waitForExistence(timeout: 30), "No results loaded")
         sleep(1)
-        snap("01-elenco")
+        snap("01-economico")
 
-        // 2. Station detail (prices)
+        // 2. The other stations, one Digital Crown page down
+        app.swipeUp()
+        let firstRow = app.buttons.matching(NSPredicate(format: "label CONTAINS ' km'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 10))
+        sleep(1)
+        snap("02-elenco")
+
+        // 3. Station detail (prices)
         firstRow.tap()
         XCTAssertTrue(app.buttons["Portami qui"].waitForExistence(timeout: 10)
                       || app.staticTexts["Self"].waitForExistence(timeout: 5))
         sleep(2)
-        snap("02-dettaglio")
+        snap("03-dettaglio")
 
-        // 3. Map + "Portami qui"
+        // 4. Map + "Portami qui"
         // Slow drag, held at the end so the list doesn't coast past the map.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
             forDuration: 0.1,
@@ -42,7 +48,7 @@ final class WatchScreenshotTests: XCTestCase {
             withVelocity: .slow,
             thenHoldForDuration: 0.5)
         sleep(3)
-        snap("03-mappa")
+        snap("04-mappa")
     }
 
     private func allowLocationIfAsked() {

@@ -17,11 +17,6 @@ extension Station {
     }
 }
 
-/// Colour marking the cheapest station, on its card and its map pin.
-extension Color {
-    static let cheapest = Color.green
-}
-
 /// "Il più economico in zona": the cheapest result, shown on top of the
 /// list and floating over the map. The caller adds the container (list row
 /// or glass card) and the action.
