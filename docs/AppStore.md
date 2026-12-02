@@ -119,10 +119,19 @@ Piazza Venezia; prezzi reali al momento della cattura).
   fissare sul simulatore Watch.
 - iPad: non servono (app solo iPhone).
 
-1. `01-elenco.png`: elenco per prezzo
-2. `02-mappa.png`: mappa con prezzi
+iPhone:
+
+1. `01-elenco.png`: elenco per prezzo, con «Il più economico in zona»
+2. `02-mappa.png`: mappa con prezzi e il più economico
 3. `03-dettaglio.png`: scheda impianto
 4. `04-filtri.png`: filtri
+
+Apple Watch:
+
+1. `01-economico.png`: il più economico in zona (prima schermata)
+2. `02-elenco.png`: elenco per prezzo (con la Digital Crown)
+3. `03-dettaglio.png`: prezzi dell'impianto
+4. `04-mappa.png`: mappa e «Portami qui»
 
 ## Primo caricamento (TestFlight)
 

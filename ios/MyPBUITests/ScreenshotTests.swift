@@ -35,7 +35,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 2. Map
         app.buttons["Mappa"].tap()
-        sleep(4)  // let tiles load
+        sleep(8)  // let tiles load (4 s was sometimes not enough)
         snap("02-mappa")
         app.buttons["Elenco"].tap()
 
