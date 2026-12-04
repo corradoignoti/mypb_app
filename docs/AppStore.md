@@ -55,6 +55,17 @@ I prezzi sono quelli comunicati dai gestori al MIMIT e possono non essere
 aggiornati in tempo reale: controlla sempre il prezzo esposto alla pompa.
 MyPB non è affiliata al MIMIT né ad alcuna compagnia petrolifera.
 
+## Novità di questa versione (max 4000)
+
+Da compilare a ogni nuova versione; la 1.0 non lo richiede.
+
+**1.1**
+
+Una nuova presentazione al primo avvio spiega cosa fa MyPB e come usarla:
+prezzi ufficiali, il distributore più economico in zona, ricerca per indirizzo
+e «Portami qui». Puoi rivederla in qualsiasi momento da Impostazioni › Come si
+usa MyPB.
+
 ## Parole chiave (max 100, separate da virgola, senza spazi)
 
 ```
@@ -97,7 +108,8 @@ sistema, nessuna domanda al caricamento della build.
 - Note per il revisore (in inglese):
 
   > MyPB shows nearby Italian fuel stations and their official prices (open data
-  > from the Italian Ministry MIMIT). Results are limited to Italy. Location is
+  > from the Italian Ministry MIMIT). On first launch a welcome screen explains
+  > the app; tap "Continua" to start. Results are limited to Italy. Location is
   > optional: if you deny it or test from outside Italy, use the search field
   > "Cerca un indirizzo" and type an Italian address, e.g. "Piazza Venezia, Roma".
   > No account, no in-app purchases, no ads, no tracking.
