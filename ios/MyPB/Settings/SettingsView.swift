@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @Binding var preferences: SearchPreferences
     @Environment(\.dismiss) private var dismiss
+    @State private var showingOnboarding = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,11 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Button {
+                        showingOnboarding = true
+                    } label: {
+                        Label("Come si usa MyPB", systemImage: "questionmark.circle")
+                    }
                     NavigationLink {
                         InfoView()
                     } label: {
@@ -38,6 +44,9 @@ struct SettingsView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
+            }
+            .fullScreenCover(isPresented: $showingOnboarding) {
+                OnboardingView { showingOnboarding = false }
             }
         }
     }

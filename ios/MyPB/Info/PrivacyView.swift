@@ -10,7 +10,7 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Ultimo aggiornamento: 1 dicembre 2026")
+                Text("Ultimo aggiornamento: 4 dicembre 2026")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
@@ -31,7 +31,7 @@ struct PrivacyView: View {
                 }
 
                 section("Dati salvati sul dispositivo") {
-                    Text("L'app ricorda sul dispositivo solo la ricerca predefinita scelta nelle Impostazioni (carburante e raggio). Questi dati non vengono mai inviati al server.")
+                    Text("L'app ricorda sul dispositivo solo la ricerca predefinita scelta nelle Impostazioni (carburante e raggio) e se hai già visto la presentazione iniziale. Questi dati non vengono mai inviati al server.")
                 }
 
                 section("Apple Watch") {

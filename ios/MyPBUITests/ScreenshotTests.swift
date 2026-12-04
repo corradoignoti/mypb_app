@@ -16,6 +16,8 @@ final class ScreenshotTests: XCTestCase {
         }
         app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]
+        // Skip the welcome presentation (UserDefaults argument domain).
+        app.launchArguments += ["-onboardingSeenVersion", "99"]
     }
 
     func testScreenshots() throws {
