@@ -1,5 +1,6 @@
 package it.corradoignoti.mypb.nearby
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import it.corradoignoti.mypb.core.MyPBFormat
 import it.corradoignoti.mypb.core.NearbySearchResult
 import it.corradoignoti.mypb.core.SortMode
+import it.corradoignoti.mypb.core.Station
 import it.corradoignoti.mypb.shared.CheapestStationCard
 import it.corradoignoti.mypb.shared.PriceStatusFooter
 import it.corradoignoti.mypb.shared.StationRow
@@ -35,6 +37,7 @@ fun StationList(
     result: NearbySearchResult,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
+    onOpen: (Station) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -57,6 +60,7 @@ fun StationList(
             if (cheapest != null) {
                 item(key = "cheapest") {
                     Card(
+                        onClick = { onOpen(cheapest.item.station) },
                         colors = CardDefaults.cardColors(containerColor = Cheapest.container()),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
@@ -77,7 +81,10 @@ fun StationList(
                     rank = index + 1,
                     item = item,
                     showsPrice = result.sort == SortMode.PRICE,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(item.station) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
                 if (index < result.results.lastIndex) HorizontalDivider(Modifier.padding(start = 54.dp))
             }

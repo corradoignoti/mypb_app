@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -40,6 +41,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,12 +72,16 @@ import it.corradoignoti.mypb.R
 import it.corradoignoti.mypb.core.Fuel
 import it.corradoignoti.mypb.core.MyPBFormat
 import it.corradoignoti.mypb.core.NearbySearchResult
+import it.corradoignoti.mypb.core.PlaceSuggestion
 import it.corradoignoti.mypb.core.SearchFilters
 import it.corradoignoti.mypb.core.SortMode
+import it.corradoignoti.mypb.core.Station
 import it.corradoignoti.mypb.shared.CheapestStationCard
 import it.corradoignoti.mypb.shared.MessageView
 import it.corradoignoti.mypb.shared.StationRow
+import it.corradoignoti.mypb.shared.describedAs
 import it.corradoignoti.mypb.shared.openDirections
+import kotlinx.coroutines.launch
 
 private val locationPermissions = arrayOf(
     Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -85,16 +92,24 @@ private enum class Display { MAP, LIST }
 
 /**
  * "Qui attorno": stations around the user (or a searched address), on a
- * full-screen map or as a list (iOS `NearbyView`). Origin and fuel float on
- * top; the map/list switch is a floating button at the bottom, above the
- * cheapest station's card.
+ * full-screen map or as a list (iOS `NearbyView`). Origin (tap to search
+ * an address), fuel and filters float on top; settings and the map/list
+ * switch float at the bottom, above the cheapest station's card.
  */
 @Composable
-fun NearbyScreen(viewModel: NearbyViewModel) {
+fun NearbyScreen(
+    viewModel: NearbyViewModel,
+    addressSearch: AddressSearchViewModel,
+    onOpenStation: (Station) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     var display by rememberSaveable { mutableStateOf(Display.MAP) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var showingFilters by rememberSaveable { mutableStateOf(false) }
     var topHeight by remember { mutableIntStateOf(0) }
     val topPadding = with(density) { topHeight.toDp() }
 
@@ -129,6 +144,20 @@ fun NearbyScreen(viewModel: NearbyViewModel) {
     val shown = result?.takeIf { it.results.isNotEmpty() && (problem == null || state.isLoading) }
     var selection by rememberSaveable(result) { mutableStateOf<String?>(null) }
 
+    fun startSearch() {
+        addressSearch.near = result?.center
+        searching = true
+    }
+
+    fun pick(place: PlaceSuggestion) {
+        viewModel.setOrigin(SearchOrigin.Place(place.originTitle, place.latitude, place.longitude))
+        addressSearch.reset()
+        searching = false
+    }
+
+    BackHandler(enabled = selection != null) { selection = null }
+    BackHandler(enabled = selection == null && display == Display.LIST) { display = Display.MAP }
+
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         when {
             problem != null && !state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -136,6 +165,7 @@ fun NearbyScreen(viewModel: NearbyViewModel) {
                     problem = problem,
                     onRetry = viewModel::retry,
                     onAskPermission = { permissionLauncher.launch(locationPermissions) },
+                    onSearchAddress = ::startSearch,
                 )
             }
 
@@ -168,6 +198,7 @@ fun NearbyScreen(viewModel: NearbyViewModel) {
                     result = result,
                     isRefreshing = state.isLoading,
                     onRefresh = viewModel::retry,
+                    onOpen = onOpenStation,
                     contentPadding = PaddingValues(top = topPadding, bottom = 96.dp),
                     modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                 )
@@ -190,29 +221,59 @@ fun NearbyScreen(viewModel: NearbyViewModel) {
         TopControls(
             state = state,
             opaque = display == Display.LIST || shown == null,
+            onSearch = ::startSearch,
+            onCurrentLocation = { viewModel.setOrigin(SearchOrigin.CurrentLocation) },
             onFuel = viewModel::setFuel,
+            onFilters = { showingFilters = true },
             modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topHeight = it.height },
         )
 
-        if (shown != null) {
-            BottomControls(
-                result = shown,
-                display = display,
-                selection = selection,
-                onToggleDisplay = { display = if (display == Display.MAP) Display.LIST else Display.MAP },
-                onSelect = { selection = it },
-                modifier = Modifier.align(Alignment.BottomCenter),
+        BottomControls(
+            result = shown,
+            display = display,
+            selection = selection,
+            onToggleDisplay = { display = if (display == Display.MAP) Display.LIST else Display.MAP },
+            onSelect = { selection = it },
+            onOpenStation = onOpenStation,
+            onOpenSettings = onOpenSettings,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        if (searching) {
+            AddressSearch(
+                viewModel = addressSearch,
+                showsCurrentLocation = state.origin != SearchOrigin.CurrentLocation,
+                onPick = ::pick,
+                onCurrentLocation = {
+                    viewModel.setOrigin(SearchOrigin.CurrentLocation)
+                    addressSearch.reset()
+                    searching = false
+                },
+                onSubmit = { scope.launch { addressSearch.firstMatch()?.let(::pick) } },
+                onDismiss = { searching = false },
             )
         }
     }
+
+    if (showingFilters) {
+        FiltersSheet(
+            filters = state.filters,
+            defaults = state.preferences.filters,
+            onChange = viewModel::setFilters,
+            onDismiss = { showingFilters = false },
+        )
+    }
 }
 
-/** Where the search starts from, and the fuel (only meaningful when sorting by price). */
+/** Where the search starts from (tap to search an address), the fuel, the filters. */
 @Composable
 private fun TopControls(
     state: NearbyUiState,
     opaque: Boolean,
+    onSearch: () -> Unit,
+    onCurrentLocation: () -> Unit,
     onFuel: (Fuel) -> Unit,
+    onFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -223,9 +284,10 @@ private fun TopControls(
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                Pill {
-                    val (icon, title) = when (val origin = state.origin) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val origin = state.origin
+                Pill(onClick = onSearch, modifier = Modifier.weight(1f, fill = false), description = "Cerca un indirizzo") {
+                    val (icon, title) = when (origin) {
                         SearchOrigin.CurrentLocation -> R.drawable.ic_my_location to "La tua posizione"
                         is SearchOrigin.Place -> R.drawable.ic_location_on to origin.title
                     }
@@ -235,8 +297,12 @@ private fun TopControls(
                         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                     }
                 }
+                if (origin is SearchOrigin.Place) {
+                    IconPill(R.drawable.ic_my_location, "Usa la tua posizione", onCurrentLocation)
+                }
             }
             if (state.filters.sort == SortMode.PRICE) FuelMenu(state.filters.fuel, onFuel)
+            IconPill(R.drawable.ic_tune, "Filtri", onFilters)
         }
     }
 }
@@ -245,17 +311,16 @@ private fun TopControls(
 private fun FuelMenu(fuel: Fuel, onFuel: (Fuel) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Pill(onClick = { open = true }) {
+        Pill(onClick = { open = true }, description = "Carburante: ${fuel.displayName}") {
             Icon(painterResource(R.drawable.ic_local_gas_station), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             Text(fuel.displayName, style = MaterialTheme.typography.labelLarge)
-            Icon(painterResource(R.drawable.ic_arrow_drop_down), "Carburante", Modifier.size(18.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Fuel.entries.forEach {
                 DropdownMenuItem(
                     text = { Text(it.displayName) },
                     onClick = { onFuel(it); open = false },
-                    trailingIcon = if (it == fuel) ({ Text("✓", color = MaterialTheme.colorScheme.primary) }) else null,
+                    trailingIcon = if (it == fuel) ({ Icon(painterResource(R.drawable.ic_check), null) }) else null,
                 )
             }
         }
@@ -264,50 +329,70 @@ private fun FuelMenu(fuel: Fuel, onFuel: (Fuel) -> Unit) {
 
 /** Floating rounded control, the Android counterpart of the iOS glass buttons. */
 @Composable
-private fun Pill(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val inner: @Composable () -> Unit = {
+private fun Pill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(onClick = onClick, modifier = modifier, shape = CircleShape, shadowElevation = 3.dp, tonalElevation = 2.dp) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .then(if (description != null) Modifier.describedAs(description) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) { content() }
     }
-    if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier, shape = CircleShape, shadowElevation = 3.dp, tonalElevation = 2.dp, content = inner)
-    } else {
-        Surface(modifier = modifier, shape = CircleShape, shadowElevation = 3.dp, tonalElevation = 2.dp, content = inner)
+}
+
+@Composable
+private fun IconPill(icon: Int, description: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, shadowElevation = 3.dp, tonalElevation = 2.dp) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), description, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
-/** Map/list switch, and on the map the selected station or the cheapest one. */
+/** Settings and the map/list switch, and on the map the selected station or the cheapest one. */
 @Composable
 private fun BottomControls(
-    result: NearbySearchResult,
+    result: NearbySearchResult?,
     display: Display,
     selection: String?,
     onToggleDisplay: () -> Unit,
     onSelect: (String?) -> Unit,
+    onOpenStation: (Station) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val cheapest = result.cheapest
-    val selectedIndex = result.results.indexOfFirst { it.id == selection }
+    val cheapest = result?.cheapest
+    val selectedIndex = result?.results?.indexOfFirst { it.id == selection } ?: -1
     Column(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.End,
     ) {
-        ExtendedFloatingActionButton(
-            onClick = onToggleDisplay,
-            icon = {
-                Icon(painterResource(if (display == Display.MAP) R.drawable.ic_list else R.drawable.ic_map), null)
-            },
-            text = { Text(if (display == Display.MAP) "Elenco" else "Mappa") },
-        )
-        if (display == Display.MAP) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SmallFloatingActionButton(onClick = onOpenSettings) {
+                Icon(painterResource(R.drawable.ic_settings), "Impostazioni")
+            }
+            Spacer(Modifier.weight(1f))
+            if (result != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onToggleDisplay,
+                    icon = {
+                        Icon(painterResource(if (display == Display.MAP) R.drawable.ic_list else R.drawable.ic_map), null)
+                    },
+                    text = { Text(if (display == Display.MAP) "Elenco" else "Mappa") },
+                )
+            }
+        }
+        if (result != null && display == Display.MAP) {
             AnimatedContent(
                 targetState = selectedIndex,
                 transitionSpec = {
@@ -315,27 +400,30 @@ private fun BottomControls(
                 },
                 label = "callout",
             ) { index ->
-                if (index >= 0) {
+                if (index >= 0 && index < result.results.size) {
                     val item = result.results[index]
                     ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             StationRow(index + 1, item, showsPrice = result.sort == SortMode.PRICE)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(onClick = { onOpenStation(item.station) }, modifier = Modifier.weight(1f)) {
+                                    Icon(painterResource(R.drawable.ic_info), null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Dettagli e prezzi", maxLines = 1)
+                                }
                                 FilledTonalButton(
                                     onClick = { openDirections(context, item.station) },
                                     enabled = item.station.coordinate != null,
-                                    modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(painterResource(R.drawable.ic_directions), null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Portami qui")
+                                    Text("Portami qui", maxLines = 1)
                                 }
-                                OutlinedButton(onClick = { onSelect(null) }) { Text("Chiudi") }
                             }
                         }
                     }
                 } else if (cheapest != null) {
-                    // tap: select its pin, whose card has the directions
+                    // tap: select its pin, whose card has details and directions
                     ElevatedCard(
                         onClick = { onSelect(cheapest.item.id) },
                         modifier = Modifier.fillMaxWidth(),
@@ -350,15 +438,21 @@ private fun BottomControls(
 }
 
 @Composable
-private fun ProblemView(problem: Problem, onRetry: () -> Unit, onAskPermission: () -> Unit) {
+private fun ProblemView(
+    problem: Problem,
+    onRetry: () -> Unit,
+    onAskPermission: () -> Unit,
+    onSearchAddress: () -> Unit,
+) {
     val context = LocalContext.current
     when (problem) {
         Problem.LocationDenied -> MessageView(
             icon = R.drawable.ic_location_off,
             title = "Posizione non disponibile",
-            text = "Consenti a MyPB di usare la tua posizione per vedere subito i distributori più vicini.",
+            text = "Consenti a MyPB di usare la tua posizione per vedere subito i distributori più vicini, oppure cerca un indirizzo.",
         ) {
             Button(onClick = onAskPermission) { Text("Consenti l'accesso alla posizione") }
+            OutlinedButton(onClick = onSearchAddress) { Text("Cerca un indirizzo") }
             OutlinedButton(onClick = {
                 context.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
@@ -369,20 +463,21 @@ private fun ProblemView(problem: Problem, onRetry: () -> Unit, onAskPermission: 
         Problem.LocationDisabled -> MessageView(
             icon = R.drawable.ic_location_off,
             title = "Localizzazione disattivata",
-            text = "Attiva la localizzazione del telefono per vedere i distributori più vicini.",
+            text = "Attiva la localizzazione del telefono per vedere i distributori più vicini, oppure cerca un indirizzo.",
         ) {
             Button(onClick = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) {
                 Text("Attiva la localizzazione")
             }
-            OutlinedButton(onClick = onRetry) { Text("Riprova") }
+            OutlinedButton(onClick = onSearchAddress) { Text("Cerca un indirizzo") }
         }
 
         Problem.LocationUnavailable -> MessageView(
             icon = R.drawable.ic_location_off,
             title = "Posizione non disponibile",
-            text = "Non siamo riusciti a determinare la tua posizione. Riprova.",
+            text = "Non siamo riusciti a determinare la tua posizione. Riprova o cerca un indirizzo.",
         ) {
             Button(onClick = onRetry) { Text("Riprova") }
+            OutlinedButton(onClick = onSearchAddress) { Text("Cerca un indirizzo") }
         }
 
         is Problem.Message -> MessageView(

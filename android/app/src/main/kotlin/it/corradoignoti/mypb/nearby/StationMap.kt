@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.View
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +28,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import it.corradoignoti.mypb.R
 import it.corradoignoti.mypb.core.BrandMark
 import it.corradoignoti.mypb.core.MyPBFormat
 import it.corradoignoti.mypb.core.NearbySearchResult
@@ -55,13 +58,15 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** OpenFreeMap styles (OpenStreetMap data, no API key; attribution shown by the map). */
-private const val LIGHT_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-private const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
+internal const val LIGHT_STYLE = "https://tiles.openfreemap.org/styles/liberty"
+internal const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
 
 /**
  * The search on a MapLibre map: the radius circle, the search center (the
@@ -119,6 +124,7 @@ fun StationMap(
             }
             map.setStyle(Style.Builder().fromUri(if (dark) DARK_STYLE else LIGHT_STYLE)) { style ->
                 useItalianNames(style)
+                placePin(context, accent)?.let { style.addImage(PLACE_PIN, it) }
                 addLayers(style, accent, onSurface, surface)
                 loaded = map to style
             }
@@ -145,19 +151,27 @@ fun StationMap(
                 },
             ),
         )
-        val center = Point.fromLngLat(result.center.longitude, result.center.latitude)
+        // the search center: the user's dot, or a pin on the searched place
+        val center = Feature.fromGeometry(Point.fromLngLat(result.center.longitude, result.center.latitude)).apply {
+            addStringProperty("kind", if (centeredOnUser) "user" else "place")
+        }
         style.getSourceAs<GeoJsonSource>(RADIUS_SOURCE)
             ?.setGeoJson(circle(result.center.latitude, result.center.longitude, result.radiusKm))
-        style.getSourceAs<GeoJsonSource>(CENTER_SOURCE)
-            ?.setGeoJson(if (centeredOnUser) FeatureCollection.fromFeature(Feature.fromGeometry(center)) else FeatureCollection.fromFeatures(emptyList()))
+        style.getSourceAs<GeoJsonSource>(CENTER_SOURCE)?.setGeoJson(FeatureCollection.fromFeature(center))
+    }
 
+    // frame the whole circle inside the part the controls leave free; only
+    // once the view has its real size, or the bounds fit the wrong rectangle
+    var framed by remember { mutableStateOf<NearbySearchResult?>(null) }
+    LaunchedEffect(loaded, result, padding[1], padding[3]) {
+        val (map, _) = loaded ?: return@LaunchedEffect
+        mapView.awaitLayout()
         val bounds = LatLngBounds.fromLatLngs(
             listOf(0.0, 90.0, 180.0, 270.0).map { offset(result.center.latitude, result.center.longitude, result.radiusKm * 1.02, it) },
         )
-        map.animateCamera(
-            CameraUpdateFactory.newLatLngBounds(bounds, padding[0], padding[1], padding[2], padding[3]),
-            450,
-        )
+        val update = CameraUpdateFactory.newLatLngBounds(bounds, padding[0], padding[1], padding[2], padding[3])
+        if (framed == null) map.moveCamera(update) else map.animateCamera(update, 450)
+        framed = result
     }
 
     // pins: selection makes one bigger and brings it on top
@@ -192,7 +206,7 @@ fun StationMap(
 
 /** Forwards the screen's lifecycle to the MapView, and destroys it with the composable. */
 @Composable
-private fun MapLifecycle(mapView: MapView) {
+internal fun MapLifecycle(mapView: MapView) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
         var started = false
@@ -222,7 +236,7 @@ private const val STATIONS_SOURCE = "stations"
 private const val STATIONS_LAYER = "stations"
 
 /** OpenFreeMap labels places in English ("Rome"); the UI is Italian, so prefer `name:it`, then the local name. */
-private fun useItalianNames(style: Style) {
+internal fun useItalianNames(style: Style) {
     style.layers.filterIsInstance<SymbolLayer>().forEach { layer ->
         val field = layer.textField.expression?.toString() ?: return@forEach
         if ("name" in field) {
@@ -251,7 +265,15 @@ private fun addLayers(style: Style, accent: Int, text: Int, halo: Int) {
         ),
     )
     style.addLayer(
-        CircleLayer("center", CENTER_SOURCE).withProperties(
+        SymbolLayer("center-place", CENTER_SOURCE).withProperties(
+            PropertyFactory.iconImage(PLACE_PIN),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+        ).withFilter(Expression.eq(Expression.get("kind"), "place")),
+    )
+    style.addLayer(
+        CircleLayer("center", CENTER_SOURCE).withFilter(Expression.eq(Expression.get("kind"), "user")).withProperties(
             PropertyFactory.circleRadius(7f),
             PropertyFactory.circleColor(accent),
             PropertyFactory.circleStrokeColor(android.graphics.Color.WHITE),
@@ -278,6 +300,27 @@ private fun addLayers(style: Style, accent: Int, text: Int, halo: Int) {
             PropertyFactory.textOptional(true),
         ),
     )
+}
+
+private const val PLACE_PIN = "place-pin"
+
+/** The searched place: Material's location pin in the accent colour, 40dp. */
+private fun placePin(context: Context, color: Int): Bitmap? {
+    val drawable = ContextCompat.getDrawable(context, R.drawable.ic_location_on)?.mutate() ?: return null
+    val size = (40 * context.resources.displayMetrics.density).toInt()
+    drawable.setTint(color)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    drawable.setBounds(0, 0, size, size)
+    drawable.draw(Canvas(bitmap))
+    return bitmap
+}
+
+/** Suspends until the view has been laid out with a non-zero size. */
+private suspend fun View.awaitLayout() {
+    if (isLaidOut && width > 0 && height > 0) return
+    suspendCancellableCoroutine { continuation ->
+        doOnLayout { if (continuation.isActive) continuation.resume(Unit) }
+    }
 }
 
 private const val KM_PER_DEGREE = 111.32

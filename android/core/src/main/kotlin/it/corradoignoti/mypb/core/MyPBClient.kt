@@ -101,7 +101,7 @@ class MyPBClient(
 
         private val json = Json
 
-        private val defaultHttpClient: OkHttpClient by lazy {
+        internal val defaultHttpClient: OkHttpClient by lazy {
             OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
         }
 

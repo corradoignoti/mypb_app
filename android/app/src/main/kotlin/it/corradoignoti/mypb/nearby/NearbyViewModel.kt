@@ -8,7 +8,9 @@ import it.corradoignoti.mypb.core.MyPBClient
 import it.corradoignoti.mypb.core.MyPBException
 import it.corradoignoti.mypb.core.NearbySearchResult
 import it.corradoignoti.mypb.core.SearchFilters
+import it.corradoignoti.mypb.core.SearchPreferences
 import it.corradoignoti.mypb.location.LocationProvider
+import it.corradoignoti.mypb.settings.AppPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +45,10 @@ sealed interface Problem {
 
 data class NearbyUiState(
     val origin: SearchOrigin = SearchOrigin.CurrentLocation,
-    val filters: SearchFilters = SearchFilters(),
+    /** Saved in Impostazioni; a change applies to the current search too. */
+    val preferences: SearchPreferences = SearchPreferences(),
+    /** Start from the saved preferences; changes last until the app quits. */
+    val filters: SearchFilters = preferences.filters,
     val access: LocationAccess = LocationAccess.UNKNOWN,
     /** Last successful search; kept on screen while a new one runs. */
     val result: NearbySearchResult? = null,
@@ -55,11 +60,15 @@ data class NearbyUiState(
 class NearbyViewModel(
     application: Application,
     private val client: MyPBClient,
+    private val storage: AppPreferences,
 ) : AndroidViewModel(application) {
     private val location = LocationProvider(application)
 
     private val _state = MutableStateFlow(
-        NearbyUiState(access = if (location.hasPermission) LocationAccess.GRANTED else LocationAccess.UNKNOWN),
+        NearbyUiState(
+            preferences = storage.search,
+            access = if (location.hasPermission) LocationAccess.GRANTED else LocationAccess.UNKNOWN,
+        ),
     )
     val state: StateFlow<NearbyUiState> = _state.asStateFlow()
 
@@ -81,7 +90,20 @@ class NearbyViewModel(
 
     fun setRadius(km: Double) = _state.update { it.copy(filters = it.filters.copy(radiusKm = km)) }
 
+    fun setFilters(filters: SearchFilters) = _state.update { it.copy(filters = filters) }
+
     fun setOrigin(origin: SearchOrigin) = _state.update { it.copy(origin = origin) }
+
+    /** Saves the defaults and applies their fuel and radius to the current search (iOS `NearbyModel.preferences`). */
+    fun setPreferences(preferences: SearchPreferences) {
+        storage.search = preferences
+        _state.update {
+            it.copy(
+                preferences = preferences,
+                filters = it.filters.copy(fuel = preferences.fuel, radiusKm = preferences.radiusKm),
+            )
+        }
+    }
 
     fun retry() = retries.update { it + 1 }
 
