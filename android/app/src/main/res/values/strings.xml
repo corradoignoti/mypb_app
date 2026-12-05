@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The UI is Italian only, so the default resources are Italian. -->
+<resources>
+    <string name="app_name">MyPB</string>
+</resources>

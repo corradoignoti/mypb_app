@@ -16,9 +16,10 @@ build/
 .swiftpm/
 Package.resolved
 
-# Android (later)
+# Android
 android/.gradle/
 android/local.properties
 android/**/build/
 *.keystore
 *.jks
+android/.kotlin/

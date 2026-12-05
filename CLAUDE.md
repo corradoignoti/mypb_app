@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Native mobile apps for MyPB (find nearby Italian fuel stations, compare prices). They are clients of the **existing backend in a separate repo**, https://github.com/corradoignoti/mypb (Flask API `mypb-api/app.py`, production at `https://mypb-api.fizban.net`). Feature parity with that repo's web frontend (`frontend/app.js`) is the 1.0 goal; it is the reference for behaviour and defaults.
 
-Plan: iOS first (SwiftUI) with an Apple Watch app in the same 1.0 release, then Android (Jetpack Compose, `android/` is still empty). UI language is Italian only. 1.0 has no ads, analytics or tracking; keep it that way (privacy labels depend on it).
+Plan: iOS first (SwiftUI) with an Apple Watch app in the same 1.0 release, then Android (Jetpack Compose, in progress in `android/`, first version 1.1 to match iOS; Wear OS comes in a later release). UI language is Italian only. 1.0 has no ads, analytics or tracking; keep it that way (privacy labels depend on it).
 
 ## Commands
 
@@ -24,9 +24,15 @@ cd ios && xcodebuild -scheme MyPB -destination 'platform=iOS Simulator,name=iPho
 
 # App Store screenshots (live API) into docs/screenshots/<size>/; 6.3 and watch are required
 ios/scripts/screenshots.sh        # or: ios/scripts/screenshots.sh 6.9 | watch
+
+# Android (JAVA_HOME = Android Studio's JBR, e.g. "/Applications/Android Studio.app/Contents/jbr/Contents/Home")
+cd android && ./gradlew :core:test                    # core tests on the host (JUnit 5, kotlin.test)
+./gradlew :core:test --tests '*FormattingTests.dates'   # single test
+./gradlew :app:assembleDebug                          # debug APK
+./gradlew :app:installDebug                           # onto the running emulator / connected phone
 ```
 
-No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
+No linter or formatter is configured. Requires Xcode 27+ and XcodeGen; Android needs Android Studio (SDK with platform 37.1).
 
 ## Architecture
 
@@ -37,6 +43,7 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 - **`ios/MyPBWatch`**: watchOS 26+ app (`it.corradoignoti.mypb.watchkitapp`), embedded in the iPhone app but independent (`WKRunsIndependentlyOfCompanionApp`): own location and network, no WatchConnectivity. Scope: cheapest stations near the current position for one fuel, station detail, "Portami qui" via `MKMapItem.openInMaps`. No address search or advanced filters. It has its own `PrivacyInfo.xcprivacy` and Info.plist keys.
 - **`ios/Common`**: source files compiled into both apps (e.g. `LocationProvider`). Code that isn't UI-free can't go in MyPBKit, so share it here.
 - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` are project-level in `project.yml` so the iPhone and Watch apps always match; bump the build number for every App Store Connect upload.
+- **`android/`**: Gradle project (version catalog `gradle/libs.versions.toml`, AGP 9 with built-in Kotlin). `core` is a pure Kotlin/JVM module, the port of MyPBKit (same rules: UI-free, no Android APIs; OkHttp + kotlinx.serialization, models built by hand from `JsonObject` to keep the lenient parsing); its tests mirror `MyPBKitTests.swift` and read the iOS fixtures directly (test resources point at `ios/Packages/MyPBKit/Tests/MyPBKitTests/Fixtures`, no copy). `app` is the Compose + Material 3 phone app (`it.corradoignoti.mypb`, minSdk 26, phone only). `versionName` follows iOS; bump `versionCode` for every Play upload. Location uses the framework `LocationManager` (no Google Play services).
 - The client is injected through SwiftUI environment (`@Environment(\.mypbClient)`, defined in `MyPBApp.swift`); tests stub the network via `MyPBClient(baseURL:transport:)`.
 
 ## API quirks the models depend on
@@ -51,8 +58,8 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen.
 
 ## Constraints from earlier decisions
 
-- Address autocomplete must **not** use Nominatim (its usage policy forbids autocomplete): iOS uses `MKLocalSearchCompleter`, Android will use Photon (komoot).
-- Maps: MapKit on iOS, Google Maps SDK on Android.
+- Address autocomplete must **not** use Nominatim (its usage policy forbids autocomplete): iOS uses `MKLocalSearchCompleter`, Android uses Photon (komoot's public instance), which receives the typed address text: the Android privacy policy must say so.
+- Maps: MapKit on iOS; on Android **MapLibre with OpenStreetMap tiles (OpenFreeMap)**, not the Google Maps SDK (no API key or billing, and it keeps the Play Data safety answer at "no data collected").
 - No "search by idImpianto" screen; station detail opens from list/map results.
 - App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`. The privacy story must agree everywhere: both `PrivacyInfo.xcprivacy` files (iPhone and Watch), the in-app `ios/MyPB/Info/PrivacyView.swift`, and the public App Store privacy policy `frontend/privacy-ios.html` in the backend repo (https://mypb.fizban.net/privacy-ios.html): "Data Not Collected", no tracking. A data-handling change means updating all of them (backend via PR).
 - App icon is rendered from `docs/AppIcon.svg` (1024px, opaque, full-bleed).
