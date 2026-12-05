@@ -61,7 +61,9 @@ private val features = listOf(
     ),
     Feature(
         R.drawable.ic_front_hand,
-        "Nessun dato raccolto",
+        // not "Nessun dato raccolto" as on iOS: by Play's definitions the app collects
+        // location and search text (see docs/PlayStore.md, Data safety)
+        "Niente account né tracciamento",
         "Gratuita, senza account, pubblicità o tracciamento. Carburante e raggio predefiniti si cambiano in Impostazioni.",
     ),
 )

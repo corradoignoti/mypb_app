@@ -19,8 +19,26 @@ android {
         versionName = "1.1"
     }
 
+    // Upload key for Google Play (Play App Signing re-signs with the app key).
+    // Kept outside the repo, in ~/.gradle/gradle.properties:
+    //   mypbUploadStoreFile=/Users/<me>/keys/mypb-upload.jks
+    //   mypbUploadStorePassword=…   mypbUploadKeyAlias=upload   mypbUploadKeyPassword=…
+    // Without them release builds are unsigned (fine for CI and local checks).
+    val uploadStore = providers.gradleProperty("mypbUploadStoreFile").orNull
+    signingConfigs {
+        if (uploadStore != null) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = providers.gradleProperty("mypbUploadStorePassword").get()
+                keyAlias = providers.gradleProperty("mypbUploadKeyAlias").get()
+                keyPassword = providers.gradleProperty("mypbUploadKeyPassword").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (uploadStore != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <!-- Google Play feature graphic (1024x500). Rendered to FeatureGraphic.png
+       by android/scripts/play-graphics.sh; glyph from docs/AppIcon.svg. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f83f7"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <!-- AppIcon glyph, 64-unit space scaled 7x, pin centred at y=250 -->
+  <g transform="translate(36 40) scale(7)">
+    <path d="M32 10c-7.7 0-14 6.2-14 13.9 0 10.4 14 26.1 14 26.1s14-15.7 14-26.1C46 16.2 39.7 10 32 10z"
+          fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#ffffff">
+      <rect x="25" y="18" width="10" height="14" rx="1.5"/>
+      <rect x="27" y="15" width="6" height="3" rx="1"/>
+      <path d="M35 21h3.2c1 0 1.8.8 1.8 1.8v6.7c0 1-0.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8v-4.8l-1.4-1.4z"
+            fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g fill="#ffffff" font-family="Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="450" y="232" font-size="112" font-weight="700">MyPB</text>
+    <text x="454" y="300" font-size="36" font-weight="500" fill-opacity="0.92">Il distributore più conveniente</text>
+    <text x="454" y="346" font-size="36" font-weight="500" fill-opacity="0.92">vicino a te</text>
+  </g>
+</svg>

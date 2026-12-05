@@ -60,6 +60,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -383,12 +385,15 @@ private fun BottomControls(
             }
             Spacer(Modifier.weight(1f))
             if (result != null) {
+                val toggleLabel = if (display == Display.MAP) "Elenco" else "Mappa"
                 ExtendedFloatingActionButton(
                     onClick = onToggleDisplay,
+                    // the FAB's own text isn't exposed to accessibility (TalkBack, UI tests)
+                    modifier = Modifier.semantics { contentDescription = toggleLabel },
                     icon = {
                         Icon(painterResource(if (display == Display.MAP) R.drawable.ic_list else R.drawable.ic_map), null)
                     },
-                    text = { Text(if (display == Display.MAP) "Elenco" else "Mappa") },
+                    text = { Text(toggleLabel) },
                 )
             }
         }

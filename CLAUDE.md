@@ -30,6 +30,11 @@ cd android && ./gradlew :core:test                    # core tests on the host (
 ./gradlew :core:test --tests '*FormattingTests.dates'   # single test
 ./gradlew :app:assembleDebug                          # debug APK
 ./gradlew :app:installDebug                           # onto the running emulator / connected phone
+./gradlew :app:bundleRelease                         # Play bundle; signed only with the upload key in ~/.gradle/gradle.properties (docs/PlayStore.md)
+
+# Google Play assets (live API) into docs/screenshots/android/phone/ and docs/play/
+android/scripts/screenshots.sh    # emulator, switched to 1080x1920 while shooting
+android/scripts/play-graphics.sh  # 512px icon + 1024x500 feature graphic, via headless Chrome
 ```
 
 No linter or formatter is configured. Requires Xcode 27+ and XcodeGen; Android needs Android Studio (SDK with platform 37.1).
@@ -61,5 +66,5 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen; Android n
 - Address autocomplete must **not** use Nominatim (its usage policy forbids autocomplete): iOS uses `MKLocalSearchCompleter`, Android uses Photon (komoot's public instance), which receives the typed address text: the Android privacy policy must say so.
 - Maps: MapKit on iOS; on Android **MapLibre with OpenStreetMap tiles (OpenFreeMap)**, not the Google Maps SDK (no API key or billing, and it keeps the Play Data safety answer at "no data collected"); tile requests reach tiles.openfreemap.org, so the Android privacy policy must mention it, like Photon.
 - No "search by idImpianto" screen; station detail opens from list/map results.
-- App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`. The privacy story must agree everywhere: both `PrivacyInfo.xcprivacy` files (iPhone and Watch), the in-app `ios/MyPB/Info/PrivacyView.swift`, and the public App Store privacy policy `frontend/privacy-ios.html` in the backend repo (https://mypb.fizban.net/privacy-ios.html): "Data Not Collected", no tracking. A data-handling change means updating all of them (backend via PR).
+- App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`; the Play Console equivalents (listing, Data safety, content rating, signing, the mandatory closed test) in `docs/PlayStore.md`. The privacy story must agree everywhere: both `PrivacyInfo.xcprivacy` files (iPhone and Watch), the in-app `ios/MyPB/Info/PrivacyView.swift`, and the public App Store privacy policy `frontend/privacy-ios.html` in the backend repo (https://mypb.fizban.net/privacy-ios.html): "Data Not Collected", no tracking. A data-handling change means updating all of them (backend via PR). Android has its own story, because Google Play counts as "collected" anything sent off the device (the server's access logs rule out the ephemeral exemption): `docs/PlayStore.md` (Data safety: precise location collected, not shared; in-app search history collected and shared with komoot/Photon), the in-app `PrivacyScreen` and `frontend/privacy-android.html` in the backend repo must agree, and Android texts must not claim "no data collected".
 - App icon is rendered from `docs/AppIcon.svg` (1024px, opaque, full-bleed).
