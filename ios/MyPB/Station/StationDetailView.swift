@@ -30,6 +30,8 @@ struct StationDetailView: View {
                 prices
             }
 
+            PriceHistorySection(stationID: station.id)
+
             Section("Impianto") {
                 row("Nome", shown.displayName)
                 if let brand = shown.brand, !brand.isEmpty {

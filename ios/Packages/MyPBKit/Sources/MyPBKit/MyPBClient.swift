@@ -54,6 +54,11 @@ public struct MyPBClient: Sendable {
         try await get("gestore/\(id)")
     }
 
+    /// `GET /gestore/<id>/storico`: daily prices and statistics over `period`.
+    public func priceHistory(id: String, period: HistoryPeriod) async throws(MyPBError) -> PriceHistory {
+        try await get("gestore/\(id)/storico", query: period.queryItems)
+    }
+
     /// `GET /status`
     public func priceStatus() async throws(MyPBError) -> PriceStatus {
         try await get("status")
