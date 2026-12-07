@@ -17,7 +17,8 @@ import kotlin.test.assertTrue
 
 // Port of ios/Packages/MyPBKit/Tests/MyPBKitTests/PriceHistoryTests.swift, on the
 // same fixtures: real production responses of /v1/gestore/54235/storico.
-//   storico.json        custom range 2026-09-01..30 (MIMIT has no data on 09-05)
+//   storico.json        custom range 2026-09-01..30 (MIMIT has no data on 09-05),
+//                       from a backend before dataPrezzo: the client carries prices
 //   storico_vuoto.json  custom range 2026-10-01..31, before the Q4 archive: no data at all
 
 private fun fixture(name: String): String =
@@ -43,8 +44,16 @@ class PriceHistoryTests {
         assertEquals("Self", benzina.serviceName)
         assertEquals(30, benzina.points.size)
         assertEquals(day("2026-09-01"), benzina.points.first().day)
-        // a day without data is a point with no price, not a missing point
-        assertNull(benzina.points.first { it.day == day("2026-09-05") }.price)
+        // a day without data carries the last recorded price
+        val gap = benzina.points.first { it.day == day("2026-09-05") }
+        val before = benzina.points.first { it.day == day("2026-09-04") }
+        assertEquals(before.price, gap.price)
+        assertEquals(day("2026-09-04"), gap.priceDay)
+        assertTrue(gap.isCarried)
+        assertFalse(before.isCarried)
+        assertEquals(day("2026-09-04"), before.priceDay)
+        assertEquals(30, benzina.coveredDays)
+        assertFalse(benzina.hasUncoveredDays)
 
         val stats = benzina.stats
         assertEquals(1.967, stats.minimum)
@@ -57,17 +66,58 @@ class PriceHistoryTests {
     }
 
     @Test
-    fun segmentsBreakOnDaysWithoutData() {
+    fun carriedPricesMakeOneLineWithDashedRuns() {
         val benzina = history(fixture("storico")).series("Benzina").first()
-        val segments = benzina.segments
-        assertEquals(2, segments.size)
-        assertEquals(
-            listOf(day("2026-09-01"), day("2026-09-02"), day("2026-09-03"), day("2026-09-04")),
-            segments[0].map { it.day },
-        )
-        assertEquals(day("2026-09-06"), segments[1].first().day)
-        assertTrue(segments.flatten().all { it.price != null })
+        assertEquals(1, benzina.segments.size)
         assertEquals(day("2026-09-30"), benzina.lastPriced?.day)
+        // recorded 01..04 (+ 05 where it ends), carried 05 (+ 06), recorded 06..30
+        val runs = benzina.lineRuns
+        assertEquals(listOf(false, true, false), runs.map { it.isCarried })
+        assertEquals(
+            listOf(day("2026-09-01"), day("2026-09-02"), day("2026-09-03"), day("2026-09-04"), day("2026-09-05")),
+            runs[0].points.map { it.day },
+        )
+        assertEquals(listOf(day("2026-09-05"), day("2026-09-06")), runs[1].points.map { it.day })
+        assertEquals(day("2026-09-06"), runs[2].points.first().day)
+        assertEquals(day("2026-09-30"), runs[2].points.last().day)
+    }
+
+    @Test
+    fun decodesCarriedPricesFromTheBackend() {
+        // backend with dataPrezzo: carried from before the period, no price
+        // before the first known one in another series
+        val json = """
+        {"idImpianto":"1","periodo":"settimana","dal":"2026-12-01","al":"2026-12-04","giorniDisponibili":4,"serie":[
+          {"carburante":"Benzina","isSelf":"1","punti":[
+            {"data":"2026-12-01","prezzo":1.8,"dataPrezzo":"2026-11-20"},
+            {"data":"2026-12-02","prezzo":1.9,"dataPrezzo":"2026-12-02"},
+            {"data":"2026-12-03","prezzo":1.9,"dataPrezzo":"2026-12-02"},
+            {"data":"2026-12-04","prezzo":1.9,"dataPrezzo":"2026-12-02"}],
+           "statistiche":{"min":1.8,"dataMin":"2026-12-01","max":1.9,"dataMax":"2026-12-02","media":1.875,"primo":1.8,
+             "ultimo":1.9,"variazioneAssoluta":0.1,"variazionePerc":5.56,"giorniConDati":1,"giorniCoperti":4,"giorniTotali":4}},
+          {"carburante":"Benzina","isSelf":"0","punti":[
+            {"data":"2026-12-01","prezzo":null,"dataPrezzo":null},
+            {"data":"2026-12-02","prezzo":null,"dataPrezzo":null},
+            {"data":"2026-12-03","prezzo":2.1,"dataPrezzo":"2026-12-03"},
+            {"data":"2026-12-04","prezzo":2.1,"dataPrezzo":"2026-12-03"}],
+           "statistiche":{"min":2.1,"dataMin":"2026-12-03","max":2.1,"dataMax":"2026-12-03","media":2.1,"primo":2.1,
+             "ultimo":2.1,"variazioneAssoluta":0.0,"variazionePerc":0.0,"giorniConDati":1,"giorniCoperti":2,"giorniTotali":4}}]}
+        """
+        val (selfService, servito) = history(json).series("Benzina")
+
+        assertEquals(listOf(true, false, true, true), selfService.points.map { it.isCarried })
+        assertEquals(day("2026-11-20"), selfService.points[0].priceDay)
+        assertEquals(day("2026-12-02"), selfService.points[3].priceDay)
+        assertEquals(listOf(true, false, true), selfService.lineRuns.map { it.isCarried })
+        assertEquals(1.875, selfService.stats.average)
+        assertEquals(1, selfService.stats.daysWithData)
+
+        assertNull(servito.points[0].price)
+        assertNull(servito.points[0].priceDay)
+        assertEquals(2, servito.coveredDays)
+        assertTrue(servito.hasUncoveredDays)
+        assertEquals(1, servito.segments.size)
+        assertEquals(listOf(false, true), servito.lineRuns.map { it.isCarried })
     }
 
     @Test
@@ -102,6 +152,8 @@ class PriceHistoryTests {
         val gpl = history.series.first()
         assertFalse(gpl.isSelfService)
         assertEquals(0.849, gpl.points.first().price)
+        assertEquals(0.849, gpl.points.last().price)
+        assertTrue(gpl.points.last().isCarried)
         assertEquals(0.849, gpl.stats.minimum)
         assertNull(gpl.stats.maximumDay)
         assertEquals(1, gpl.stats.daysWithData)

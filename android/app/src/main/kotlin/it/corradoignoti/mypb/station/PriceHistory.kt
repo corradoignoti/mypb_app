@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -301,9 +303,11 @@ private fun FuelChips(fuels: List<String>, selected: String, onFuel: (String) ->
 private fun PartialNote(series: List<PriceSeries>, modifier: Modifier) {
     val days = series.maxOf { it.stats.daysWithData }
     val total = series.first().stats.totalDays
+    val uncovered = series.any { it.hasUncoveredDays }
     Text(
-        "Dati parziali: $days ${if (days == 1) "giorno" else "giorni"} su $total con un prezzo. " +
-            "Nei giorni senza dati la linea si interrompe.",
+        "Dati parziali: $days ${if (days == 1) "giorno" else "giorni"} su $total con un prezzo registrato. " +
+            "Negli altri vale l'ultimo prezzo registrato (linea tratteggiata)" +
+            if (uncovered) "; prima del primo prezzo registrato non ci sono dati." else ".",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -315,8 +319,8 @@ private fun PartialNote(series: List<PriceSeries>, modifier: Modifier) {
 private val italianShortMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ITALY)
 
 /**
- * Step lines (a price holds until the next change), broken on days without
- * data; dots for lone days and the last price; tap or drag for the day's
+ * Step lines (a price holds until the next change), dashed where the price
+ * is carried from an earlier day; dots for lone days and the last price; tap or drag for the day's
  * prices. The x axis spans the whole period, whatever the data.
  */
 @Composable
@@ -409,22 +413,31 @@ private fun PriceHistoryChart(
                 val s = series[si]
                 val color = colors[si]
                 for (segment in s.segments) {
-                    if (segment.size == 1) {
-                        dot(Offset(x(index(segment[0].day)), y(segment[0].price!!)), color, surface)
-                        continue
-                    }
+                    if (segment.size == 1) dot(Offset(x(index(segment[0].day)), y(segment[0].price!!)), color, surface)
+                }
+                // recorded prices solid, carried ones dashed
+                for (run in s.lineRuns) {
+                    if (run.points.size < 2) continue
                     val path = Path()
-                    segment.forEachIndexed { k, p ->
+                    run.points.forEachIndexed { k, p ->
                         val px = x(index(p.day))
                         val py = y(p.price!!)
                         if (k == 0) {
                             path.moveTo(px, py)
                         } else {
-                            path.lineTo(px, y(segment[k - 1].price!!)) // the previous price holds...
+                            path.lineTo(px, y(run.points[k - 1].price!!)) // the previous price holds...
                             path.lineTo(px, py) // ...until this day's change
                         }
                     }
-                    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val stroke = if (run.isCarried) {
+                        Stroke(
+                            2.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Round,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                        )
+                    } else {
+                        Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    }
+                    drawPath(path, color, style = stroke)
                 }
                 s.lastPriced?.let { dot(Offset(x(index(it.day)), y(it.price!!)), color, surface) }
             }
@@ -481,9 +494,11 @@ private fun DrawScope.drawCallout(
     val day = from.plusDays(index.toLong())
     val title = measurer.measure(MyPBFormat.day(day), TextStyle(fontSize = 11.sp, color = muted))
     val rows = series.map { s ->
-        val price = s.points.firstOrNull { it.day == day }?.price
+        val point = s.points.firstOrNull { it.day == day }
+        val carried = point?.takeIf { it.isCarried }?.priceDay
         measurer.measure(
-            (price?.let { MyPBFormat.price(it, fuel) } ?: "nessun dato") + "  " + s.serviceName,
+            (point?.price?.let { MyPBFormat.price(it, fuel) } ?: "nessun dato") + "  " + s.serviceName +
+                (carried?.let { "\nnessun dato: ultimo prezzo del ${MyPBFormat.shortDay(it)}" } ?: ""),
             TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ink),
         )
     }
@@ -595,8 +610,16 @@ private fun DailyToggle(series: List<PriceSeries>, fuel: String) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                     Text(MyPBFormat.day(day), modifier = Modifier.weight(1f))
                     series.forEach { s ->
+                        val point = s.points.firstOrNull { it.day == day }
                         Text(
-                            s.points.firstOrNull { it.day == day }?.price?.let(MyPBFormat::priceValue) ?: "—",
+                            point?.price?.let(MyPBFormat::priceValue) ?: "—",
+                            // a carried price is muted: nothing was recorded that day
+                            color = if (point?.isCarried == true) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            fontStyle = if (point?.isCarried == true) FontStyle.Italic else FontStyle.Normal,
                             modifier = Modifier.width(110.dp),
                         )
                     }
