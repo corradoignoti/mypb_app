@@ -17,8 +17,10 @@ import kotlin.test.assertTrue
 
 // Port of ios/Packages/MyPBKit/Tests/MyPBKitTests/PriceHistoryTests.swift, on the
 // same fixtures: real production responses of /v1/gestore/54235/storico.
-//   storico.json        custom range 2026-09-01..30 (MIMIT has no data on 09-05),
-//                       from a backend before dataPrezzo: the client carries prices
+//   storico.json         custom range 2026-09-01..30 (MIMIT has no data on 09-05:
+//                        the backend carries 09-04's price, dataPrezzo)
+//   storico_vecchio.json the same range from the backend before dataPrezzo
+//                        (null on 09-05): the client carries prices itself
 //   storico_vuoto.json  custom range 2026-10-01..31, before the Q4 archive: no data at all
 
 private fun fixture(name: String): String =
@@ -56,6 +58,7 @@ class PriceHistoryTests {
         assertFalse(benzina.hasUncoveredDays)
 
         val stats = benzina.stats
+        assertEquals(2.075, stats.average) // carried days included
         assertEquals(1.967, stats.minimum)
         assertEquals(day("2026-09-01"), stats.minimumDay)
         assertEquals(2.157, stats.maximum)
@@ -63,6 +66,19 @@ class PriceHistoryTests {
         assertEquals(29, stats.daysWithData)
         assertEquals(30, stats.totalDays)
         assertTrue(stats.isPartial)
+    }
+
+    @Test
+    fun carriesPricesForOlderBackends() {
+        val old = history(fixture("storico_vecchio"))
+        val current = history(fixture("storico"))
+        val benzina = old.series("Benzina").first()
+        val gap = benzina.points.first { it.day == day("2026-09-05") }
+        assertTrue(gap.isCarried)
+        assertEquals(day("2026-09-04"), gap.priceDay)
+        assertEquals(2.077, benzina.stats.average) // recorded days only, as that backend computed it
+        // the client's carrying gives the same points the backend now sends
+        assertEquals(current.series.map { it.points }, old.series.map { it.points })
     }
 
     @Test
