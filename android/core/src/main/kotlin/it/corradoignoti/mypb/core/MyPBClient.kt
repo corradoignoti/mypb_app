@@ -52,10 +52,6 @@ class MyPBClient(
     suspend fun stationDetail(id: String): StationDetail =
         get("gestore/$id") { StationDetail.from(it.asObject()) }
 
-    /** `GET /gestore/<id>/storico`: daily prices and statistics over [period]. */
-    suspend fun priceHistory(id: String, period: HistoryPeriod): PriceHistory =
-        get("gestore/$id/storico", period.queryParameters) { PriceHistory.from(it.asObject()) }
-
     /** `GET /status` */
     suspend fun priceStatus(): PriceStatus =
         get("status") { PriceStatus.from(it.asObject()) }

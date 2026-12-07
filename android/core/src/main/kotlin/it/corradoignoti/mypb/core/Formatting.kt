@@ -31,44 +31,6 @@ object MyPBFormat {
     fun price(value: Double?): String =
         value?.let { decimal(3, 3).format(it) + " €" } ?: "-"
 
-    /** "1,967": a price without currency or unit, always 3 decimals. */
-    fun priceValue(value: Double?): String = value?.let { decimal(3, 3).format(it) } ?: "-"
-
-    /** "€/l", or "€/kg" for the fuels MIMIT prices by weight (Metano, GNL). */
-    fun unit(fuel: String): String {
-        val f = fuel.lowercase(italian)
-        return if ("metano" in f || "gnl" in f || "lng" in f) "€/kg" else "€/l"
-    }
-
-    /** "1,967 €/l" / "1,439 €/kg"; "-" for a missing value. */
-    fun price(value: Double?, fuel: String): String =
-        value?.let { decimal(3, 3).format(it) + " " + unit(fuel) } ?: "-"
-
-    /** Price change with its sign: "+0,020", "−0,015" (true minus), "0,000". */
-    fun signedPrice(value: Double): String {
-        val digits = decimal(3, 3).format(kotlin.math.abs(value))
-        return when {
-            value > 0 -> "+$digits"
-            value < 0 -> "−$digits"
-            else -> digits
-        }
-    }
-
-    /** Percent change with its sign: "+1,05%", "−0,4%". */
-    fun signedPercent(value: Double): String {
-        val digits = decimal(0, 2).format(kotlin.math.abs(value))
-        return (if (value > 0) "+" else if (value < 0) "−" else "") + digits + "%"
-    }
-
-    private val dayFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ROOT)
-    private val shortDayFormatter = DateTimeFormatter.ofPattern("dd/MM", Locale.ROOT)
-
-    /** "05/09/2026". */
-    fun day(date: LocalDate): String = dayFormatter.format(date)
-
-    /** "05/09". */
-    fun shortDay(date: LocalDate): String = shortDayFormatter.format(date)
-
     /** "0,93 km" / "12,5 km". */
     fun distance(km: Double): String =
         number(km, maxFractionDigits = if (km < 10) 2 else 1) + " km"

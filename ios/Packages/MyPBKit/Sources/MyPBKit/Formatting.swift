@@ -36,50 +36,6 @@ public enum MyPBFormat {
         return result
     }
 
-    /// "1,967": a price without currency or unit, always 3 decimals.
-    public static func priceValue(_ value: Double?) -> String {
-        guard let value else { return "-" }
-        return value.formatted(.number.locale(italian).precision(.fractionLength(3)))
-    }
-
-    /// "€/l", or "€/kg" for the fuels MIMIT prices by weight (Metano, GNL).
-    public static func unit(forFuel fuel: String) -> String {
-        let f = fuel.lowercased()
-        return f.contains("metano") || f.contains("gnl") || f.contains("lng") ? "€/kg" : "€/l"
-    }
-
-    /// "1,967 €/l" / "1,439 €/kg"; "-" for a missing value.
-    public static func price(_ value: Double?, fuel: String) -> String {
-        guard let value else { return "-" }
-        return value.formatted(.number.locale(italian).precision(.fractionLength(3))) + " " + unit(forFuel: fuel)
-    }
-
-    /// Price change with its sign: "+0,020", "−0,015" (true minus), "0,000".
-    public static func signedPrice(_ value: Double) -> String {
-        let digits = abs(value).formatted(.number.locale(italian).precision(.fractionLength(3)))
-        return value > 0 ? "+" + digits : value < 0 ? "−" + digits : digits
-    }
-
-    /// Percent change with its sign: "+1,05%", "−0,4%".
-    public static func signedPercent(_ value: Double) -> String {
-        let digits = abs(value).formatted(.number.locale(italian).precision(.fractionLength(0...2)))
-        return (value > 0 ? "+" : value < 0 ? "−" : "") + digits + "%"
-    }
-
-    /// "05/09/2026", Italian time.
-    public static func day(_ date: Date) -> String { dayFormatter("dd/MM/yyyy").string(from: date) }
-
-    /// "05/09", Italian time.
-    public static func shortDay(_ date: Date) -> String { dayFormatter("dd/MM").string(from: date) }
-
-    private static func dayFormatter(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = MyPBDate.rome
-        f.dateFormat = format
-        return f
-    }
-
     /// "16/11/2026 07:22", shown in Italian time like the source data.
     public static func dateTime(_ date: Date) -> String {
         let f = DateFormatter()
@@ -139,11 +95,6 @@ public enum MyPBDate {
         let t = text.trimmingCharacters(in: .whitespaces)
         return formatter("yyyy-MM-dd", timeZone: rome).date(from: t)
             ?? formatter("dd/MM/yyyy", timeZone: rome).date(from: t)
-    }
-
-    /// "2026-09-05": the API's day format, in Italian time.
-    public static func isoDay(_ date: Date) -> String {
-        formatter("yyyy-MM-dd", timeZone: rome).string(from: date)
     }
 
     /// "2026-11-21T07:55:02+00:00"
