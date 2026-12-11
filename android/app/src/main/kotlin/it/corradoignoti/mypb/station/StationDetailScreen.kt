@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import it.corradoignoti.mypb.R
 import it.corradoignoti.mypb.core.FuelPrice
+import it.corradoignoti.mypb.core.HistoryPeriod
 import it.corradoignoti.mypb.core.MyPBClient
 import it.corradoignoti.mypb.core.MyPBException
 import it.corradoignoti.mypb.core.MyPBFormat
@@ -55,6 +56,7 @@ import it.corradoignoti.mypb.nearby.MapLifecycle
 import it.corradoignoti.mypb.nearby.useItalianNames
 import it.corradoignoti.mypb.shared.BrandLogo
 import it.corradoignoti.mypb.shared.openDirections
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,6 +77,7 @@ data class StationDetailState(
     val detail: StationDetail? = null,
     val error: String? = null,
     val isLoading: Boolean = true,
+    val history: PriceHistoryState = PriceHistoryState(),
 )
 
 /** Loads `/gestore/<id>` (iOS `StationDetailView.load`). */
@@ -86,7 +89,42 @@ class StationDetailViewModel(
     private val _state = MutableStateFlow(StationDetailState(station = initial))
     val state: StateFlow<StationDetailState> = _state.asStateFlow()
 
-    init { load() }
+    private var historyJob: Job? = null
+
+    init {
+        load()
+        loadHistory()
+    }
+
+    /** Shows [period]: presets load at once, a custom range once its days are picked. */
+    fun selectPeriod(period: HistoryPeriod) {
+        _state.update { it.copy(history = it.history.copy(period = period)) }
+        loadHistory()
+    }
+
+    fun selectFuel(fuel: String) {
+        _state.update { it.copy(history = it.history.copy(fuel = fuel)) }
+    }
+
+    /** `/gestore/<id>/storico` for the current period (iOS `PriceHistorySection.load`). */
+    fun loadHistory() {
+        historyJob?.cancel() // a newer period wins over a slower, older request
+        val period = _state.value.history.period
+        historyJob = viewModelScope.launch {
+            _state.update { it.copy(history = it.history.copy(isLoading = true)) }
+            try {
+                val history = client.priceHistory(id, period)
+                _state.update { it.copy(history = it.history.copy(history = history, error = null, isLoading = false)) }
+            } catch (e: MyPBException) {
+                val message = if (e is MyPBException.Server && e.status == 503) {
+                    "Storico prezzi non disponibile, riprova più tardi."
+                } else {
+                    e.message
+                }
+                _state.update { it.copy(history = it.history.copy(history = null, error = message, isLoading = false)) }
+            }
+        }
+    }
 
     fun load() {
         viewModelScope.launch {
@@ -182,6 +220,13 @@ fun StationDetailScreen(viewModel: StationDetailViewModel, onBack: () -> Unit) {
                     }
                 }
 
+                priceHistoryItems(
+                    state = state.history,
+                    onPeriod = viewModel::selectPeriod,
+                    onFuel = viewModel::selectFuel,
+                    onRetry = viewModel::loadHistory,
+                )
+
                 if (station != null) {
                     item(key = "station-header") { SectionHeader("Impianto") }
                     item(key = "station") { StationFacts(station) }
@@ -192,7 +237,7 @@ fun StationDetailScreen(viewModel: StationDetailViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(text: String) {
+internal fun SectionHeader(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
