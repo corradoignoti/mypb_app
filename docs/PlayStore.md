@@ -37,6 +37,7 @@ MyPB ti aiuta a trovare i distributori di carburante più vicini e a confrontarn
 • Cerca un indirizzo: guarda i prezzi in un'altra zona, ad esempio prima di partire.
 • Filtri: raggio di ricerca, self o servito, ordine crescente o decrescente.
 • Scheda impianto: tutti i prezzi, self e servito, con data e ora dell'ultima comunicazione, gestore e indirizzo.
+• Andamento prezzi: come sono cambiati i prezzi dell'impianto nell'ultima settimana, mese, anno o in un periodo a scelta, con minimo, massimo e media.
 • Portami qui: apri le indicazioni nella tua app di navigazione preferita.
 
 Niente account, niente pubblicità, niente tracciamento. La posizione serve solo a cercare i distributori vicini e non viene salvata in alcun database.
@@ -125,10 +126,10 @@ aggiornare insieme: questa sezione, `PrivacyScreen` nell'app e
 
 ## Note di rilascio (max 500 per lingua)
 
-**1.1 (prima versione Android)**
+**1.2 (prima versione Android)**
 
 ```
-Prima versione per Android: i distributori più vicini e i loro prezzi ufficiali, sulla mappa o in elenco, con il più economico in evidenza, ricerca per indirizzo, filtri e «Portami qui».
+Prima versione per Android: i distributori più vicini e i loro prezzi ufficiali, sulla mappa o in elenco, con il più economico in evidenza, ricerca per indirizzo, filtri e «Portami qui», con l'andamento dei prezzi nel tempo.
 ```
 
 ## Screenshot
@@ -143,9 +144,10 @@ modalità demo (9:41).
 2. `02-selezionato.png`: distributore selezionato, «Dettagli e prezzi» e «Portami qui»
 3. `03-elenco.png`: elenco per prezzo
 4. `04-dettaglio.png`: scheda impianto
-5. `05-filtri.png`: filtri
-6. `06-ricerca.png`: ricerca di un indirizzo
-7. `07-benvenuto.png`: presentazione iniziale
+5. `05-andamento.png`: andamento prezzi dell'impianto (ultimo mese)
+6. `06-filtri.png`: filtri
+7. `07-ricerca.png`: ricerca di un indirizzo
+8. `08-benvenuto.png`: presentazione iniziale
 
 ## Firma e caricamento
 

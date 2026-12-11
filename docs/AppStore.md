@@ -42,6 +42,8 @@ partire.
 • Filtri: raggio di ricerca, self o servito, ordine crescente o decrescente.
 • Scheda impianto: tutti i prezzi, self e servito, con data e ora dell'ultima
 comunicazione, gestore e indirizzo.
+• Andamento prezzi: come sono cambiati i prezzi dell'impianto nell'ultima
+settimana, mese, anno o in un periodo a scelta, con minimo, massimo e media.
 • Portami qui: apri le indicazioni in Apple Maps o Google Maps.
 
 Su Apple Watch: i distributori più economici intorno a te direttamente al polso,
@@ -58,6 +60,13 @@ MyPB non è affiliata al MIMIT né ad alcuna compagnia petrolifera.
 ## Novità di questa versione (max 4000)
 
 Da compilare a ogni nuova versione; la 1.0 non lo richiede.
+
+**1.2**
+
+Nuovo: l'andamento dei prezzi. Nel dettaglio di ogni distributore puoi vedere
+come sono cambiati i prezzi nell'ultima settimana, nell'ultimo mese, nell'ultimo
+anno o in un periodo a tua scelta, con il minimo, il massimo e la media. I giorni
+senza una nuova comunicazione riportano l'ultimo prezzo noto, tratteggiato.
 
 **1.1**
 
@@ -112,6 +121,8 @@ sistema, nessuna domanda al caricamento della build.
   > the app; tap "Continua" to start. Results are limited to Italy. Location is
   > optional: if you deny it or test from outside Italy, use the search field
   > "Cerca un indirizzo" and type an Italian address, e.g. "Piazza Venezia, Roma".
+  > New in 1.2: open any station and scroll down to "Andamento prezzi" for its
+  > daily price history (week, month, year or a custom range).
   > No account, no in-app purchases, no ads, no tracking.
 
 - Contatto: nome, telefono ed email del referente (compilati in App Store
@@ -136,7 +147,8 @@ iPhone:
 1. `01-elenco.png`: elenco per prezzo, con «Il più economico in zona»
 2. `02-mappa.png`: mappa con prezzi e il più economico
 3. `03-dettaglio.png`: scheda impianto
-4. `04-filtri.png`: filtri
+4. `04-andamento.png`: andamento prezzi dell'impianto (ultimo mese)
+5. `05-filtri.png`: filtri
 
 Apple Watch:
 

@@ -48,14 +48,27 @@ final class ScreenshotTests: XCTestCase {
                       || app.navigationBars.buttons.element(boundBy: 0).waitForExistence(timeout: 1))
         sleep(3)
         snap("03-dettaglio")
+
+        // 4. Price history of the same station, last month
+        let history = app.staticTexts["Andamento prezzi"]
+        for _ in 0..<8 where !(history.exists && history.isHittable) { app.swipeUp() }
+        XCTAssertTrue(history.isHittable)
+        app.buttons["Mese"].firstMatch.tap()
+        sleep(3)
+        // bring the chart up from below the fold, until the link under it shows
+        let list = app.collectionViews.firstMatch
+        let dayByDay = app.buttons["Prezzi giorno per giorno"]
+        for _ in 0..<4 where !(dayByDay.exists && dayByDay.isHittable) { list.swipeUp(velocity: .slow) }
+        sleep(2)
+        snap("04-andamento")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars.buttons["Filtri"].waitForExistence(timeout: 5))
 
-        // 4. Filters sheet
+        // 5. Filters sheet
         app.navigationBars.buttons["Filtri"].tap()
         XCTAssertTrue(app.navigationBars["Filtri"].waitForExistence(timeout: 5))
         sleep(1)
-        snap("04-filtri")
+        snap("05-filtri")
     }
 
     private func allowLocationIfAsked() {

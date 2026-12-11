@@ -82,6 +82,17 @@ wait_text() {
 
 tap_text() { $adb shell input tap $(wait_text "$1") }
 
+# scrolls down (one swipe at a time) until a text is on screen
+scroll_to() {
+  local at
+  for _ in {1..10}; do
+    at=$(find_text "$1") && [[ -n "$at" ]] && return 0
+    $adb shell input swipe 200 1500 200 900 600
+    sleep 1
+  done
+  print -u2 "Not found scrolling: \"$1\""; return 1
+}
+
 shot() {
   sleep ${2:-2}
   $adb exec-out screencap -p > "$out/$1.png"
@@ -108,11 +119,18 @@ tap_text "Il più economico in zona"
 wait_text "Prezzi" >/dev/null
 shot 04-dettaglio 4
 
+# price history of the same station, last month
+scroll_to "Mese"
+tap_text "Mese"
+sleep 3
+$adb shell input swipe 200 1500 200 700 800 # period chips at the top, chart below
+shot 05-andamento
+
 $adb shell input keyevent KEYCODE_BACK
 tap_text "Mappa"
 tap_text "Filtri"
 wait_text "Ripristina predefiniti" >/dev/null
-shot 05-filtri
+shot 06-filtri
 
 $adb shell input keyevent KEYCODE_BACK
 tap_text "Cerca un indirizzo"
@@ -120,13 +138,13 @@ sleep 1
 $adb shell input text "piazza%sdel%sduomo%smilano"
 wait_text "Duomo di Milano" >/dev/null
 $adb shell input keyevent KEYCODE_BACK # keyboard down
-shot 06-ricerca
+shot 07-ricerca
 
 # the presentation, as on first launch
 $adb shell am force-stop $pkg
 $adb shell "run-as $pkg rm -f shared_prefs/mypb.xml"
 $adb shell am start -n $pkg/.MainActivity >/dev/null
 wait_text "Benvenuto in MyPB" >/dev/null
-shot 07-benvenuto
+shot 08-benvenuto
 
 print "Done."
