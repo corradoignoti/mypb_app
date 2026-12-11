@@ -68,3 +68,7 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen; Android n
 - No "search by idImpianto" screen; station detail opens from list/map results.
 - App Store metadata, privacy-label answers and review notes live in `docs/AppStore.md`; the Play Console equivalents (listing, Data safety, content rating, signing, the mandatory closed test) in `docs/PlayStore.md`. The privacy story must agree everywhere: both `PrivacyInfo.xcprivacy` files (iPhone and Watch), the in-app `ios/MyPB/Info/PrivacyView.swift`, and the public App Store privacy policy `frontend/privacy-ios.html` in the backend repo (https://mypb.fizban.net/privacy-ios.html): "Data Not Collected", no tracking. A data-handling change means updating all of them (backend via PR). Android has its own story, because Google Play counts as "collected" anything sent off the device (the server's access logs rule out the ephemeral exemption): `docs/PlayStore.md` (Data safety: precise location collected, not shared; in-app search history collected and shared with komoot/Photon), the in-app `PrivacyScreen` and `frontend/privacy-android.html` in the backend repo must agree, and Android texts must not claim "no data collected".
 - App icon is rendered from `docs/AppIcon.svg` (1024px, opaque, full-bleed).
+
+## Work in progress
+
+- "Elettrico" fuel type (EV charging points): plan, PUN data-source spike findings and open decisions in `docs/Elettrico.md`. Read it before touching this feature.
