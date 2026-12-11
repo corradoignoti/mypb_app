@@ -4,7 +4,8 @@ import SwiftUI
 
 /// "Andamento prezzi" in the station detail: the daily price history of one
 /// fuel (`/gestore/<id>/storico`), as step lines for self and servito, with
-/// the period's statistics and a day-by-day list.
+/// the period's statistics and a day-by-day list. On days without data the
+/// last recorded price holds: the line goes on, dashed.
 ///
 /// One fuel at a time: fuels sit far apart on a price scale (Benzina ~1.9,
 /// GPL ~0.7), and a shared axis would flatten the cent-level changes that
@@ -83,7 +84,8 @@ struct PriceHistorySection: View {
                 if series.contains(where: { $0.stats.isPartial }) {
                     let days = series.map(\.stats.daysWithData).max() ?? 0
                     let total = series.first?.stats.totalDays ?? 0
-                    Text("Dati parziali: \(days) \(days == 1 ? "giorno" : "giorni") su \(total) con un prezzo. Nei giorni senza dati la linea si interrompe.")
+                    let uncovered = series.contains { $0.hasUncoveredDays }
+                    Text("Dati parziali: \(days) \(days == 1 ? "giorno" : "giorni") su \(total) con un prezzo registrato. Negli altri vale l'ultimo prezzo registrato (linea tratteggiata)\(uncovered ? "; prima del primo prezzo registrato non ci sono dati." : ".")")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -207,19 +209,23 @@ private struct PriceHistoryChart: View {
             // self drawn last, on top: where both prices are equal the lines
             // coincide, and self is the price most drivers pay
             ForEach(series.reversed()) { s in
-                ForEach(Array(s.segments.enumerated()), id: \.offset) { index, segment in
-                    ForEach(segment) { point in
+                // one line per run: recorded prices solid, carried ones dashed
+                ForEach(Array(s.lineRuns.enumerated()), id: \.offset) { index, run in
+                    ForEach(run.points) { point in
                         LineMark(
                             x: .value("Giorno", point.day, unit: .day),
                             y: .value("Prezzo", point.price ?? 0),
-                            // one line per run of days: a day without data breaks it
                             series: .value("Tratto", "\(s.id)#\(index)")
                         )
                         .foregroundStyle(by: .value("Tipo", s.serviceName))
                         // the day's price holds until the next change
                         .interpolationMethod(.stepEnd)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .lineStyle(StrokeStyle(
+                            lineWidth: 2, lineCap: run.isCarried ? .butt : .round, lineJoin: .round,
+                            dash: run.isCarried ? [4, 4] : []))
                     }
+                }
+                ForEach(Array(s.segments.enumerated()), id: \.offset) { _, segment in
                     if segment.count == 1, let point = segment.first {
                         // a lone day has no line to show it
                         PointMark(x: .value("Giorno", point.day, unit: .day), y: .value("Prezzo", point.price ?? 0))
@@ -331,6 +337,11 @@ private struct SelectionCallout: View {
                     Text(price(s)).font(.caption.weight(.semibold)).monospacedDigit()
                     Text(s.serviceName).font(.caption).foregroundStyle(.secondary)
                 }
+                if let carried = carriedFrom(s) {
+                    Text("nessun dato: ultimo prezzo del \(MyPBFormat.shortDay(carried))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .padding(8)
@@ -344,6 +355,12 @@ private struct SelectionCallout: View {
             return "nessun dato"
         }
         return MyPBFormat.price(value, fuel: fuel)
+    }
+
+    /// The day a carried price was recorded; nil when recorded on this day.
+    private func carriedFrom(_ s: PriceSeries) -> Date? {
+        guard let point = s.points.first(where: { $0.day == day }), point.isCarried else { return nil }
+        return point.priceDay
     }
 }
 
@@ -407,7 +424,10 @@ private struct DailyPricesView: View {
                 Spacer()
                 ForEach(series) { s in
                     VStack(alignment: .trailing, spacing: 1) {
+                        // a carried price is muted: nothing was recorded that day
                         Text(price(s, day)).monospacedDigit()
+                            .foregroundStyle(isCarried(s, day) ? .secondary : .primary)
+                            .italic(isCarried(s, day))
                         if series.count > 1 {
                             Text(s.serviceName).font(.caption2).foregroundStyle(.secondary)
                         }
@@ -423,5 +443,9 @@ private struct DailyPricesView: View {
 
     private func price(_ s: PriceSeries, _ day: Date) -> String {
         s.points.first { $0.day == day }?.price.map { MyPBFormat.priceValue($0) } ?? "—"
+    }
+
+    private func isCarried(_ s: PriceSeries, _ day: Date) -> Bool {
+        s.points.first { $0.day == day }?.isCarried ?? false
     }
 }
