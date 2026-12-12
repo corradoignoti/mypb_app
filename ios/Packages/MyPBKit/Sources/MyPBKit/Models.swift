@@ -41,6 +41,10 @@ public struct Station: Sendable, Hashable, Identifiable {
         self.longitude = longitude
     }
 
+    /// EV charging stations (PUN data) have ids starting with "ev-"; MIMIT
+    /// fuel station ids are numeric.
+    public var isChargingStation: Bool { id.hasPrefix("ev-") }
+
     /// Both coordinates, when present and valid.
     public var coordinate: (latitude: Double, longitude: Double)? {
         guard let latitude, let longitude else { return nil }
@@ -72,22 +76,28 @@ extension Station: Decodable {
 }
 
 /// One result of `/aroundme`: a station plus its distance and (for
-/// `sort=price`) its lowest price for the requested fuel.
+/// `sort=price`) its lowest price for the requested fuel, or (for
+/// Elettrico) its highest charging power.
 public struct NearbyStation: Sendable, Hashable, Identifiable, Decodable {
     public let station: Station
     public let distanceKm: Double
     /// Lowest price for the requested fuel; `nil` when the station has no
     /// price for it, or when the search was sorted alphabetically.
     public let price: Double?
+    /// Highest power among the station's connectors (of the requested power
+    /// class, when filtered), in kW. Charging stations only; `nil` when no
+    /// connector declares it.
+    public let maxPowerKw: Double?
 
     public var id: String { station.id }
 
-    enum CodingKeys: String, CodingKey { case distanceKm, prezzo }
+    enum CodingKeys: String, CodingKey { case distanceKm, prezzo, potenzaMaxKw }
 
-    public init(station: Station, distanceKm: Double, price: Double?) {
+    public init(station: Station, distanceKm: Double, price: Double?, maxPowerKw: Double? = nil) {
         self.station = station
         self.distanceKm = distanceKm
         self.price = price
+        self.maxPowerKw = maxPowerKw
     }
 
     public init(from decoder: any Decoder) throws {
@@ -99,6 +109,7 @@ public struct NearbyStation: Sendable, Hashable, Identifiable, Decodable {
         }
         distanceKm = distance
         price = c.decodeLossyDouble(forKey: .prezzo)
+        maxPowerKw = c.decodeLossyDouble(forKey: .potenzaMaxKw)
     }
 }
 
@@ -134,6 +145,28 @@ public struct NearbySearchResult: Sendable, Hashable, Decodable {
             .min { ($0.price, $0.item.distanceKm) < ($1.price, $1.item.distanceKm) }
             .map { (rank: $0.rank, item: $0.item) }
     }
+
+    /// The nearest station, with its 1-based position in `results`. `nil`
+    /// when there are no results, and when the results are the farthest ones
+    /// cut by `limit`: the real nearest isn't among them.
+    public var nearest: (rank: Int, item: NearbyStation)? {
+        if isTruncated && order == .descending { return nil }
+        return results.enumerated()
+            .min { $0.element.distanceKm < $1.element.distanceKm }
+            .map { (rank: $0.offset + 1, item: $0.element) }
+    }
+
+    /// What the highlighted result stands for.
+    public enum Highlight: Sendable { case cheapest, nearest }
+
+    /// The result shown on top of the list and map: the nearest for
+    /// `sort=distance` (Elettrico, no prices), the cheapest otherwise.
+    public var highlighted: (kind: Highlight, rank: Int, item: NearbyStation)? {
+        if sort == .distance {
+            return nearest.map { (kind: .nearest, rank: $0.rank, item: $0.item) }
+        }
+        return cheapest.map { (kind: .cheapest, rank: $0.rank, item: $0.item) }
+    }
 }
 
 /// A single price line of a station (`/gestore` → `prezzi[]`).
@@ -158,17 +191,58 @@ public struct FuelPrice: Sendable, Hashable, Decodable {
     }
 }
 
-/// `/gestore/<id>`: registry data + every price of one station.
+/// One kind of connector of a charging station (`/gestore` → `connettori[]`):
+/// the connectors with the same plug, current and power, and how many.
+public struct Connector: Sendable, Hashable, Decodable {
+    /// OCPI connector standard ("IEC_62196_T2", "CHADEMO"…). See `plugName`.
+    public let plug: String
+    /// "AC" or "DC".
+    public let current: String
+    public let powerKw: Double?
+    public let count: Int
+
+    public var isDC: Bool { current.uppercased() == "DC" }
+
+    /// The power class the API's `potenza` filter puts this connector in.
+    public var powerClass: ChargingPower {
+        guard isDC else { return .ac }
+        return (powerKw ?? 0) >= ChargingPower.hpcThresholdKw ? .hpc : .dc
+    }
+
+    enum CodingKeys: String, CodingKey { case presa, corrente, potenzaKw, quanti }
+
+    public init(plug: String, current: String, powerKw: Double?, count: Int = 1) {
+        self.plug = plug
+        self.current = current
+        self.powerKw = powerKw
+        self.count = count
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plug = (try? c.decodeLossyString(forKey: .presa)) ?? ""
+        current = (try? c.decodeLossyString(forKey: .corrente)) ?? ""
+        powerKw = c.decodeLossyDouble(forKey: .potenzaKw)
+        count = c.decodeLossyDouble(forKey: .quanti).map { max(Int($0), 1) } ?? 1
+    }
+}
+
+/// `/gestore/<id>`: registry data + every price of one station, or the
+/// connectors of a charging station (which has no prices).
 public struct StationDetail: Sendable, Hashable, Decodable {
     public let station: Station
     public let prices: [FuelPrice]
+    /// Charging stations only, highest power first (as sent); empty otherwise.
+    public let connectors: [Connector]
 
-    enum CodingKeys: String, CodingKey { case prezzi }
+    enum CodingKeys: String, CodingKey { case prezzi, connettori }
 
     public init(from decoder: any Decoder) throws {
         station = try Station(from: decoder)
         let c = try decoder.container(keyedBy: CodingKeys.self)
         prices = try c.decodeIfPresent([FuelPrice].self, forKey: .prezzi) ?? []
+        // optional extra: a malformed list never fails the station
+        connectors = (try? c.decodeIfPresent([Connector].self, forKey: .connettori)) ?? []
     }
 }
 
@@ -180,15 +254,20 @@ public struct PriceStatus: Sendable, Hashable, Decodable {
     public let importedAtText: String?
     /// Most recent dtComu among prices ("dd/MM/yyyy HH:mm:ss").
     public let lastCommunicationText: String?
+    /// ISO 8601 UTC timestamp of the last successful charging data (PUN)
+    /// import; absent on backends before Elettrico.
+    public let chargingUpdatedAtText: String?
 
     public var extractionDate: Date? { extractionDateText.flatMap(MyPBDate.parseDay) }
     public var importedAt: Date? { importedAtText.flatMap(MyPBDate.parseISO8601) }
     public var lastCommunication: Date? { lastCommunicationText.flatMap(MyPBDate.parseItalianDateTime) }
+    public var chargingUpdatedAt: Date? { chargingUpdatedAtText.flatMap(MyPBDate.parseISO8601) }
 
     enum CodingKeys: String, CodingKey {
         case extractionDateText = "dataEstrazione"
         case importedAtText = "dataImportazione"
         case lastCommunicationText = "ultimaComunicazione"
+        case chargingUpdatedAtText = "ricaricaAggiornataAl"
     }
 }
 

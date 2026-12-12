@@ -9,6 +9,8 @@ public struct SearchFilters: Sendable, Hashable, Codable {
     public var sort: SortMode
     public var order: SortOrder
     public var service: ServiceType?
+    /// Charging power filter, used instead of `service` with Elettrico.
+    public var power: ChargingPower?
 
     /// Radius choices offered in the UI (the web app takes any number;
     /// the backend has no cap, so stay reasonable).
@@ -21,20 +23,31 @@ public struct SearchFilters: Sendable, Hashable, Codable {
     /// Web app defaults: Benzina, 2 km, cheapest first, any service type.
     public init(
         fuel: Fuel = .benzina, radiusKm: Double = 2, sort: SortMode = .price,
-        order: SortOrder = .ascending, service: ServiceType? = nil
+        order: SortOrder = .ascending, service: ServiceType? = nil, power: ChargingPower? = nil
     ) {
         self.fuel = fuel
         self.radiusKm = radiusKm
         self.sort = sort
         self.order = order
         self.service = service
+        self.power = power
+    }
+
+    /// Changes the fuel. Moving between fuels and Elettrico clears the
+    /// self/servito and power filters, which only apply to one side.
+    public mutating func select(fuel newFuel: Fuel) {
+        if newFuel.isElectric != fuel.isElectric {
+            service = nil
+            power = nil
+        }
+        fuel = newFuel
     }
 
     public func search(latitude: Double, longitude: Double) -> NearbySearch {
         NearbySearch(
             latitude: latitude, longitude: longitude, radiusKm: radiusKm,
             sort: sort, order: order, fuel: fuel, service: service,
-            limit: Self.resultLimit)
+            power: power, limit: Self.resultLimit)
     }
 
     // MARK: - Persistence

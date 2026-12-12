@@ -22,6 +22,17 @@ public enum MyPBFormat {
         number(km, maxFractionDigits: km < 10 ? 2 : 1) + " km"
     }
 
+    /// "22 kW" / "6,9 kW"; "-" for a missing value.
+    public static func power(_ kw: Double?) -> String {
+        guard let kw else { return "-" }
+        return number(kw, maxFractionDigits: 1) + " kW"
+    }
+
+    /// "fino a 22 kW": a charging station's highest power; nil when unknown.
+    public static func maxPower(_ kw: Double?) -> String? {
+        kw.map { "fino a " + power($0) }
+    }
+
     /// MIMIT registry strings are mostly ALL CAPS ("VIA ROMA 1", "SANT'ANGELO").
     /// Those become "Via Roma 1" / "Sant'Angelo"; mixed-case strings (brands
     /// like "Api-Ip") are returned untouched.
@@ -91,9 +102,11 @@ public enum MyPBFormat {
 }
 
 extension Station {
-    /// "Union - Trionfale"; falls back to the brand, then the id.
+    /// "Union - Trionfale"; falls back to the brand, then the id. Charging
+    /// station names (the operator) are kept as sent: they are not ALL CAPS
+    /// by convention, and "A2A E.MOBILITY S.R.L." would become "A2a E.Mobility…".
     public var displayName: String {
-        if let name, !name.isEmpty { return MyPBFormat.displayCase(name) }
+        if let name, !name.isEmpty { return isChargingStation ? name : MyPBFormat.displayCase(name) }
         if let brand, !brand.isEmpty { return brand }
         return "Impianto \(id)"
     }
@@ -107,12 +120,46 @@ extension Station {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
-    /// "Roma (RM)".
+    /// "Roma (RM)". Charging stations carry the province's full name, so
+    /// "Milano" rather than "Milano (Milano)".
     public var displayCity: String? {
         guard let city, !city.isEmpty else { return nil }
         let name = MyPBFormat.displayCase(city)
-        guard let province, !province.isEmpty else { return name }
+        guard let province, !province.isEmpty,
+              province.caseInsensitiveCompare(city) != .orderedSame
+        else { return name }
         return "\(name) (\(province))"
+    }
+}
+
+extension Connector {
+    /// Common name of the plug ("Type 2", "CCS2"…); the raw OCPI code when unknown.
+    public var plugName: String {
+        switch plug.uppercased() {
+        case "IEC_62196_T1": "Type 1"
+        case "IEC_62196_T1_COMBO": "CCS1"
+        case "IEC_62196_T2": "Type 2"
+        case "IEC_62196_T2_COMBO": "CCS2"
+        case "IEC_62196_T3A": "Type 3A"
+        case "IEC_62196_T3C": "Type 3C"
+        case "CHADEMO": "CHAdeMO"
+        case "CHAOJI": "ChaoJi"
+        case "GBT_AC": "GB/T AC"
+        case "GBT_DC": "GB/T DC"
+        case "TESLA_R", "TESLA_S": "Tesla"
+        case "DOMESTIC_F": "Schuko"
+        case "DOMESTIC_L": "Presa italiana"
+        case "IEC_60309_2_SINGLE_16": "CEE monofase"
+        case "IEC_60309_2_THREE_16", "IEC_60309_2_THREE_32", "IEC_60309_2_THREE_64": "CEE trifase"
+        case "": "Connettore"
+        default: plug
+        }
+    }
+
+    /// "DC · 300 kW" / "AC · 22 kW"; just the current when the power is unknown.
+    public var powerText: String {
+        guard powerKw != nil else { return current }
+        return current.isEmpty ? MyPBFormat.power(powerKw) : "\(current) · \(MyPBFormat.power(powerKw))"
     }
 }
 
