@@ -477,3 +477,40 @@ struct BrandMarkTests {
         #expect(BrandMark.hue(of: nil) == 0)
     }
 }
+
+@Suite("Watch search settings")
+struct WatchSearchSettingsTests {
+    @Test func startFromThePhonePreferences() {
+        let at = Date(timeIntervalSince1970: 1_000)
+        let settings = WatchSearchSettings(preferences: SearchPreferences(fuel: .gasolio, radiusKm: 5), changedAt: at)
+        #expect(settings == WatchSearchSettings(fuel: .gasolio, radiusKm: 5, changedAt: at))
+        #expect(settings.filters == SearchFilters(fuel: .gasolio, radiusKm: 5))
+    }
+
+    @Test func newerChangeWins() {
+        let old = WatchSearchSettings(fuel: .gpl, radiusKm: 1, changedAt: Date(timeIntervalSince1970: 100))
+        let new = WatchSearchSettings(fuel: .elettrico, radiusKm: 10, changedAt: Date(timeIntervalSince1970: 200))
+        #expect(old.merged(with: new) == new)
+        // a late delivery of an older change is ignored
+        #expect(new.merged(with: old) == new)
+        #expect(new.merged(with: new) == new)
+    }
+
+    @Test func transfer() throws {
+        let settings = WatchSearchSettings(fuel: .elettrico, radiusKm: 20, changedAt: Date(timeIntervalSince1970: 1_234))
+        #expect(WatchSearchSettings(encoded: settings.encoded()) == settings)
+        #expect(WatchSearchSettings(encoded: nil) == nil)
+        // a fuel a newer app version added: ignored, not misread
+        let future = #"{"fuel":"Idrogeno","radiusKm":2,"changedAt":0}"#
+        #expect(WatchSearchSettings(encoded: Data(future.utf8)) == nil)
+    }
+
+    @Test func persistence() throws {
+        let defaults = try #require(UserDefaults(suiteName: "WatchSearchSettingsTests"))
+        defaults.removePersistentDomain(forName: "WatchSearchSettingsTests")
+        #expect(WatchSearchSettings.load(from: defaults) == nil)
+        let settings = WatchSearchSettings(fuel: .metano, radiusKm: 5, changedAt: Date(timeIntervalSince1970: 42))
+        settings.save(to: defaults)
+        #expect(WatchSearchSettings.load(from: defaults) == settings)
+    }
+}
