@@ -47,6 +47,18 @@ struct SettingsView: View {
                     }
                 }
 
+                if watch.canInstallWatchApp {
+                    Section {
+                        Link(destination: Self.watchAppURL) {
+                            Label("Installa MyPB sul Watch", systemImage: "applewatch")
+                        }
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text("MyPB c'è anche per Apple Watch: mostra i distributori più convenienti vicino a te, direttamente al polso. Per installarlo apri l'app Watch sull'iPhone, vai in «Il mio orologio» e tocca «Installa» accanto a MyPB nelle app disponibili.")
+                    }
+                }
+
                 Section {
                     Button {
                         showingOnboarding = true
@@ -75,6 +87,9 @@ struct SettingsView: View {
 }
 
 extension SettingsView {
+    /// Opens the iPhone's Watch app, where the user installs the watch app.
+    private static let watchAppURL = URL(string: "itms-watchs://")!
+
     /// A watch setting: changing it here changes only the watch.
     private func watchBinding<Value>(_ keyPath: WritableKeyPath<WatchSearchSettings, Value>) -> Binding<Value> {
         Binding(

@@ -17,8 +17,15 @@ final class WatchSettingsSync {
     /// The current settings; the defaults until `start(seed:)`.
     var current: WatchSearchSettings { stored ?? WatchSearchSettings() }
 
+    /// iPhone only: an Apple Watch is paired with this iPhone.
+    private(set) var isWatchPaired = false
+
     /// iPhone only: a paired watch has MyPB installed, so its settings matter.
     private(set) var isWatchAppInstalled = false
+
+    /// iPhone only: a watch is paired but MyPB is not installed on it,
+    /// so Settings can invite the user to install it.
+    var canInstallWatchApp: Bool { isWatchPaired && !isWatchAppInstalled }
 
     private var stored = WatchSearchSettings.load()
     @ObservationIgnored private let session: WCSession? = WCSession.isSupported() ? .default : nil
@@ -33,14 +40,14 @@ final class WatchSettingsSync {
         }
         guard let session, relay == nil else { return }
         let relay = Relay(
-            onActivate: { [weak self] context, installed in
-                Task { @MainActor in self?.activated(context: context, watchAppInstalled: installed) }
+            onActivate: { [weak self] context, state in
+                Task { @MainActor in self?.activated(context: context, watch: state) }
             },
             onContext: { [weak self] context in
                 Task { @MainActor in self?.receive(context) }
             },
-            onWatchState: { [weak self] installed in
-                Task { @MainActor in self?.watchStateChanged(installed: installed) }
+            onWatchState: { [weak self] state in
+                Task { @MainActor in self?.watchStateChanged(state) }
             })
         self.relay = relay
         session.delegate = relay
@@ -57,17 +64,19 @@ final class WatchSettingsSync {
 
     // MARK: - Session events
 
-    private func activated(context: Data?, watchAppInstalled: Bool) {
-        isWatchAppInstalled = watchAppInstalled
+    private func activated(context: Data?, watch: WatchState) {
+        isWatchPaired = watch.isPaired
+        isWatchAppInstalled = watch.isAppInstalled
         receive(context)
         // the other device may have missed the latest local change
         send()
     }
 
-    private func watchStateChanged(installed: Bool) {
+    private func watchStateChanged(_ watch: WatchState) {
         let wasInstalled = isWatchAppInstalled
-        isWatchAppInstalled = installed
-        if installed && !wasInstalled { send() }
+        isWatchPaired = watch.isPaired
+        isWatchAppInstalled = watch.isAppInstalled
+        if watch.isAppInstalled && !wasInstalled { send() }
     }
 
     /// Settings from the other device: kept only if newer than ours.
@@ -91,17 +100,24 @@ final class WatchSettingsSync {
     }
 }
 
+/// Pairing state of the Apple Watch, as seen from the iPhone
+/// (always "not paired" on the watch itself).
+private nonisolated struct WatchState: Sendable {
+    var isPaired = false
+    var isAppInstalled = false
+}
+
 /// WCSession's delegate: called on a background queue, so it only pulls the
 /// Sendable bits out of each event and hands them to the main actor.
 private nonisolated final class Relay: NSObject, WCSessionDelegate, Sendable {
-    let onActivate: @Sendable (Data?, Bool) -> Void
+    let onActivate: @Sendable (Data?, WatchState) -> Void
     let onContext: @Sendable (Data?) -> Void
-    let onWatchState: @Sendable (Bool) -> Void
+    let onWatchState: @Sendable (WatchState) -> Void
 
     init(
-        onActivate: @escaping @Sendable (Data?, Bool) -> Void,
+        onActivate: @escaping @Sendable (Data?, WatchState) -> Void,
         onContext: @escaping @Sendable (Data?) -> Void,
-        onWatchState: @escaping @Sendable (Bool) -> Void
+        onWatchState: @escaping @Sendable (WatchState) -> Void
     ) {
         self.onActivate = onActivate
         self.onContext = onContext
@@ -110,7 +126,7 @@ private nonisolated final class Relay: NSObject, WCSessionDelegate, Sendable {
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         guard state == .activated else { return }
-        onActivate(Self.settingsData(session.receivedApplicationContext), Self.watchAppInstalled(session))
+        onActivate(Self.settingsData(session.receivedApplicationContext), Self.watchState(session))
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
@@ -124,7 +140,7 @@ private nonisolated final class Relay: NSObject, WCSessionDelegate, Sendable {
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 
     func sessionWatchStateDidChange(_ session: WCSession) {
-        onWatchState(Self.watchAppInstalled(session))
+        onWatchState(Self.watchState(session))
     }
     #endif
 
@@ -132,11 +148,11 @@ private nonisolated final class Relay: NSObject, WCSessionDelegate, Sendable {
         context[WatchSearchSettings.contextKey] as? Data
     }
 
-    private static func watchAppInstalled(_ session: WCSession) -> Bool {
+    private static func watchState(_ session: WCSession) -> WatchState {
         #if os(iOS)
-        session.isPaired && session.isWatchAppInstalled
+        WatchState(isPaired: session.isPaired, isAppInstalled: session.isPaired && session.isWatchAppInstalled)
         #else
-        false
+        WatchState()
         #endif
     }
 }
