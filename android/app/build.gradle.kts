@@ -16,7 +16,7 @@ android {
         targetSdk = 37
         // versionName follows iOS; bump versionCode for every Play upload
         versionCode = 1
-        versionName = "1.2"
+        versionName = "1.3"
     }
 
     // Upload key for Google Play (Play App Signing re-signs with the app key).
