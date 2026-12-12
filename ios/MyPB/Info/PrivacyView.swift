@@ -10,7 +10,7 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Ultimo aggiornamento: 4 dicembre 2026")
+                Text("Ultimo aggiornamento: 12 dicembre 2026")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
