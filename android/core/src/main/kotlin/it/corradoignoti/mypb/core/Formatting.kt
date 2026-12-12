@@ -69,6 +69,12 @@ object MyPBFormat {
     /** "05/09". */
     fun shortDay(date: LocalDate): String = shortDayFormatter.format(date)
 
+    /** "22 kW" / "6,9 kW"; "-" for a missing value. */
+    fun power(kw: Double?): String = kw?.let { number(it, maxFractionDigits = 1) + " kW" } ?: "-"
+
+    /** "fino a 22 kW": a charging station's highest power; null when unknown. */
+    fun maxPower(kw: Double?): String? = kw?.let { "fino a " + power(it) }
+
     /** "0,93 km" / "12,5 km". */
     fun distance(km: Double): String =
         number(km, maxFractionDigits = if (km < 10) 2 else 1) + " km"

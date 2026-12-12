@@ -115,6 +115,98 @@ class DecodingTests {
         assertNull(status.importedAt)
     }
 
+    @Test fun aroundmeElettrico() {
+        val result = nearby(fixture("aroundme_elettrico"))
+        assertEquals(SortMode.DISTANCE, result.sort)
+        assertEquals(3, result.count)
+        assertEquals(47, result.total)
+        val first = result.results.first()
+        assertEquals("ev-6adc783350f29f06d8ec50f8", first.station.id)
+        assertTrue(first.station.isChargingStation)
+        assertNull(first.station.logoFile)
+        assertEquals(22.0, first.maxPowerKw)
+        assertTrue(result.results.all { it.price == null })
+        // no prices: the highlighted station is the nearest, not the cheapest
+        assertNull(result.cheapest)
+        val highlighted = assertNotNull(result.highlighted)
+        assertEquals(Highlight.NEAREST, highlighted.kind)
+        assertEquals(1, highlighted.rank)
+        assertEquals(first.id, highlighted.item.id)
+    }
+
+    @Test fun highlightedForFuels() {
+        val byPrice = nearby(fixture("aroundme_price"))
+        assertEquals(Highlight.CHEAPEST, byPrice.highlighted?.kind)
+        assertEquals("54235", byPrice.highlighted?.item?.id)
+        assertTrue(byPrice.results.all { it.maxPowerKw == null })
+    }
+
+    @Test fun nearestAndDescendingOrder() {
+        fun result(order: String, total: Int) = nearby(
+            """{"center":{"lat":1,"lon":2},"radiusKm":5,"sort":"distance","order":"$order","count":2,"total":$total,"results":[
+              {"idImpianto":"ev-b","distanceKm":3.2},{"idImpianto":"ev-a","distanceKm":0.4}]}""",
+        )
+        val full = assertNotNull(result("desc", 2).nearest)
+        assertEquals(2, full.rank)
+        assertEquals("ev-a", full.item.id)
+        // the farthest stations cut by limit: the nearest isn't there
+        assertNull(result("desc", 10).nearest)
+        assertEquals("ev-a", result("asc", 10).nearest?.item?.id)
+    }
+
+    @Test fun gestoreElettrico() {
+        val detail = StationDetail.from(parse(fixture("gestore_elettrico")).asObject())
+        assertTrue(detail.station.isChargingStation)
+        assertTrue(detail.prices.isEmpty())
+        assertEquals(
+            listOf(
+                Connector("IEC_62196_T2", "AC", 22.1, 2),
+                Connector("IEC_62196_T3A", "AC", 6.9, 2),
+            ),
+            detail.connectors,
+        )
+        // fuel stations have no connectors
+        val fuel = StationDetail.from(parse(fixture("gestore")).asObject())
+        assertTrue(fuel.connectors.isEmpty())
+        assertFalse(fuel.station.isChargingStation)
+    }
+
+    @Test fun connectorsLenient() {
+        val detail = StationDetail.from(
+            parse(
+                """{"idImpianto":"ev-x","prezzi":[],"connettori":[
+                  {"presa":"CHADEMO","corrente":"DC","potenzaKw":"50","quanti":"3"},
+                  {"presa":"IEC_62196_T2_COMBO","corrente":"DC","potenzaKw":null}]}""",
+            ).asObject(),
+        )
+        assertEquals(
+            listOf(
+                Connector("CHADEMO", "DC", 50.0, 3),
+                Connector("IEC_62196_T2_COMBO", "DC", null, 1),
+            ),
+            detail.connectors,
+        )
+        val broken = StationDetail.from(parse("""{"idImpianto":"ev-x","connettori":"boh"}""").asObject())
+        assertTrue(broken.connectors.isEmpty())
+        val wrongItems = StationDetail.from(parse("""{"idImpianto":"ev-x","connettori":[3]}""").asObject())
+        assertTrue(wrongItems.connectors.isEmpty())
+    }
+
+    @Test fun connectorPowerClass() {
+        assertEquals(ChargingPower.AC, Connector("IEC_62196_T2", "AC", 22.0).powerClass)
+        assertEquals(ChargingPower.DC, Connector("CHADEMO", "DC", 50.0).powerClass)
+        assertEquals(ChargingPower.HPC, Connector("IEC_62196_T2_COMBO", "DC", 150.0).powerClass)
+        assertEquals(ChargingPower.DC, Connector("IEC_62196_T2_COMBO", "DC", null).powerClass)
+    }
+
+    @Test fun statusWithChargingDate() {
+        val status = PriceStatus.from(parse(fixture("status_ricarica")).asObject())
+        assertEquals(MyPBDate.parseIso8601("2026-12-12T12:31:32+00:00"), status.chargingUpdatedAt)
+        assertNotNull(status.importedAt)
+        // backends before Elettrico have no ricaricaAggiornataAl
+        assertNull(PriceStatus.from(parse(fixture("status")).asObject()).chargingUpdatedAt)
+    }
+
     @Test fun logoFileMissingOrMalformed() {
         // API versions before bandieraLogo, or an unexpected type: no logo, no failure
         for (extra in listOf("", ""","bandieraLogo": 3""", ""","bandieraLogo": null""")) {
@@ -192,6 +284,28 @@ class ClientTests {
         assertTrue(search.queryParameters.none { it.first == "fuel" || it.first == "self" })
     }
 
+    @Test fun buildsElectricQuery() {
+        // Elettrico: always sort=distance and fuel, potenza instead of self
+        val search = NearbySearch(
+            45.4642, 9.19, radiusKm = 5.0, sort = SortMode.ALPHABETICAL,
+            fuel = Fuel.ELETTRICO, service = ServiceType.SELF_SERVICE, power = ChargingPower.HPC,
+        )
+        assertEquals(
+            mapOf(
+                "lat" to "45.464200", "lon" to "9.190000", "radius" to "5.0",
+                "sort" to "distance", "order" to "asc", "fuel" to "Elettrico", "potenza" to "hpc",
+            ),
+            search.queryParameters.toMap(),
+        )
+        assertEquals(SortMode.DISTANCE, search.effectiveSort)
+    }
+
+    @Test fun fuelsNeverSendPower() {
+        val search = NearbySearch(1.0, 2.0, fuel = Fuel.GASOLIO, power = ChargingPower.DC)
+        assertTrue(search.queryParameters.none { it.first == "potenza" })
+        assertEquals(SortMode.PRICE, search.effectiveSort)
+    }
+
     @Test fun mapsNotFound() = runBlocking<Unit> {
         val stub = StubTransport(status = 404, body = """{"error":"idImpianto not found"}""")
         assertFailsWith<MyPBException.NotFound> { stub.client().stationDetail("0") }
@@ -228,6 +342,20 @@ class FormattingTests {
         assertEquals("1,900 €", MyPBFormat.price(1.9))
         assertEquals("0,93 km", MyPBFormat.distance(0.933))
         assertEquals("12,5 km", MyPBFormat.distance(12.46))
+        assertEquals("22 kW", MyPBFormat.power(22.0))
+        assertEquals("6,9 kW", MyPBFormat.power(6.9))
+        assertEquals("-", MyPBFormat.power(null))
+        assertEquals("fino a 300 kW", MyPBFormat.maxPower(300.0))
+        assertNull(MyPBFormat.maxPower(null))
+    }
+
+    @Test fun plugs() {
+        assertEquals("Type 2", Connector("IEC_62196_T2", "AC", 22.0).plugName)
+        assertEquals("CCS2", Connector("IEC_62196_T2_COMBO", "DC", 300.0).plugName)
+        assertEquals("CHAdeMO", Connector("CHADEMO", "DC", 50.0).plugName)
+        assertEquals("NEW_PLUG", Connector("NEW_PLUG", "AC", 7.0).plugName)
+        assertEquals("DC · 300 kW", Connector("IEC_62196_T2_COMBO", "DC", 300.0).powerText)
+        assertEquals("AC", Connector("IEC_62196_T2", "AC", null).powerText)
     }
 
     @Test fun dates() {
@@ -274,6 +402,18 @@ class DisplayTests {
         assertNull(Station(id = "7").displayAddress)
     }
 
+    @Test fun chargingStationLines() {
+        val detail = StationDetail.from(parse(fixture("gestore_elettrico")).asObject())
+        // operator names kept as sent; full province name not repeated
+        assertEquals("A2A E.MOBILITY S.R.L.", detail.station.displayName)
+        assertEquals("Via Paolo da Cannobio, 9, Milano", detail.station.displayAddress)
+        assertEquals("Milano", detail.station.displayCity)
+        assertEquals(
+            "Sesto San Giovanni (Milano)",
+            Station(id = "ev-1", city = "Sesto San Giovanni", province = "Milano").displayCity,
+        )
+    }
+
     @Test fun communicationDate() {
         val date = assertNotNull(MyPBDate.parseItalianDateTime("16/11/2026 07:22:20"))
         assertEquals("16/11/2026 07:22", MyPBFormat.dateTime(date))
@@ -288,6 +428,18 @@ class SearchFiltersTests {
         )
     }
 
+    @Test fun selectingFuel() {
+        var filters = SearchFilters(fuel = Fuel.BENZINA, service = ServiceType.SELF_SERVICE)
+        filters = filters.withFuel(Fuel.GASOLIO)
+        assertEquals(ServiceType.SELF_SERVICE, filters.service) // fuel to fuel: kept
+        filters = filters.withFuel(Fuel.ELETTRICO)
+        assertEquals(Fuel.ELETTRICO, filters.fuel)
+        assertNull(filters.service)
+        filters = filters.copy(power = ChargingPower.AC).withFuel(Fuel.METANO)
+        assertNull(filters.power)
+        assertEquals(SortMode.PRICE, filters.search(1.0, 2.0).effectiveSort)
+    }
+
     @Test fun preferences() {
         assertEquals(SearchPreferences(), SearchPreferences.decode(null))
         assertEquals(SearchPreferences(), SearchPreferences.decode("garbage"))
@@ -296,6 +448,8 @@ class SearchFiltersTests {
         val preferences = SearchPreferences(Fuel.GASOLIO, 10.0)
         assertEquals(preferences, SearchPreferences.decode(preferences.encode()))
         assertEquals(SearchFilters(fuel = Fuel.GASOLIO, radiusKm = 10.0), preferences.filters)
+        val electric = SearchPreferences(Fuel.ELETTRICO, 5.0)
+        assertEquals(electric, SearchPreferences.decode(electric.encode()))
         // keys a future version adds don't make the stored defaults unreadable
         assertEquals(
             SearchPreferences(Fuel.GPL, 5.0),

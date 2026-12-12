@@ -14,12 +14,22 @@ data class SearchFilters(
     val sort: SortMode = SortMode.PRICE,
     val order: SortOrder = SortOrder.ASCENDING,
     val service: ServiceType? = null,
+    /** Charging power filter, used instead of [service] with Elettrico. */
+    val power: ChargingPower? = null,
 ) {
     fun search(latitude: Double, longitude: Double) = NearbySearch(
         latitude = latitude, longitude = longitude, radiusKm = radiusKm,
         sort = sort, order = order, fuel = fuel, service = service,
-        limit = RESULT_LIMIT,
+        power = power, limit = RESULT_LIMIT,
     )
+
+    /**
+     * These filters with another fuel. Moving between fuels and Elettrico
+     * clears the self/servito and power filters, which only apply to one side.
+     */
+    fun withFuel(newFuel: Fuel): SearchFilters =
+        if (newFuel.isElectric != fuel.isElectric) copy(fuel = newFuel, service = null, power = null)
+        else copy(fuel = newFuel)
 
     companion object {
         /** Radius choices offered in the UI (the backend has no cap, so stay reasonable). */
