@@ -94,9 +94,13 @@ struct OnboardingView: View {
             title: "Il più economico in zona",
             text: "Sulla mappa trovi i distributori attorno a te, con il più economico in evidenza. Tocca «Elenco», in basso, per vederli in ordine di prezzo."),
         Feature(
+            symbol: "ev.charger.fill",
+            title: "Colonnine di ricarica",
+            text: "Scegli «Elettrico» per vedere le stazioni di ricarica attorno a te, dalla più vicina, con potenza e connettori."),
+        Feature(
             symbol: "magnifyingglass",
             title: "Cerca dove vuoi",
-            text: "Parti dalla tua posizione o cerca un indirizzo. In alto scegli il carburante; raggio e ordinamento sono nei Filtri."),
+            text: "Parti dalla tua posizione o cerca un indirizzo. In alto scegli il carburante, o Elettrico; raggio e ordinamento sono nei Filtri."),
         Feature(
             symbol: "arrow.triangle.turn.up.right.diamond.fill",
             title: "Portami qui",
