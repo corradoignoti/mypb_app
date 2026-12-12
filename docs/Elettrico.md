@@ -1,7 +1,8 @@
-# Alimentazione "Elettrico" (colonnine di ricarica): piano e spike
+# Alimentazione "Elettrico" (colonnine di ricarica)
 
-Stato: **contratto API approvato** (11/12/2026); backend in PR (#20 su `corradoignoti/mypb`). Nelle app nessun codice ancora.
-Branch: `feat/elettrico`.
+Stato (12/12/2026): **backend in produzione** (PR #20 su `corradoignoti/mypb`);
+**app implementate** su iPhone, Watch e Android nel branch `feat/elettrico`, non ancora
+in `main`. Esce con la versione **1.3**. Cosa manca per il rilascio: vedi in fondo.
 
 Obiettivo: scegliendo "Elettrico" l'app mostra le stazioni di ricarica nel raggio
 impostato, ordinate per distanza, su iPhone, Watch e Android.
@@ -14,6 +15,11 @@ impostato, ordinate per distanza, su iPhone, Watch e Android.
   seguono in ordine di distanza. Vale anche per la prima pagina del Watch.
 - Niente stato in tempo reale (libero/occupato): con un import giornaliero sarebbe vecchio.
 - Contratto API (approvato l'11/12/2026): https://claude.ai/artifact/B5vwxZkoux1gijQMWFg7Ge
+- Versione: 1.3 (12/12/2026).
+- Onboarding (12/12/2026): `Onboarding.version` resta 1. L'onboarding ha una riga
+  "Colonnine di ricarica" per le nuove installazioni; chi aggiorna e ha già visto
+  l'onboarding riceve una volta sola il box "Novità: colonnine di ricarica" con il solo
+  pulsante "Ho capito" (`WhatsNew.version` 1, chiave `whatsNewSeenVersion`, su iOS e Android).
 
 ## Fonte dati: PUN (Piattaforma Unica Nazionale, GSE/MASE)
 
@@ -77,21 +83,36 @@ Dettagli nel contratto. In breve:
 - Le modifiche sono tutte retrocompatibili: le app pubblicate non mandano mai `fuel=Elettrico`.
   Il backend va in produzione prima delle app nuove.
 
-### Client (iOS + Android)
+### Client (iOS + Android): implementato il 12/12/2026
 
-- `Fuel.elettrico` / `Fuel.ELETTRICO`. I picker lo mostrano da soli (`CaseIterable` / `entries`).
-- Con Elettrico la ricerca manda `fuel=Elettrico&sort=distance` (`SortMode.distance`),
-  senza `self`. **Bug latente:** oggi `NearbySearch.queryItems` (e l'equivalente Android)
-  manda `fuel` solo con `sort=price`.
-- Riquadro "Il più vicino" al posto di "Il più economico in zona" (iPhone, Watch, Android).
-- Niente prezzi in lista, pin, callout e Watch: al loro posto "fino a N kW" (`potenzaMaxKw`).
-- Con Elettrico il filtro Self/Servito diventa Potenza (Tutte / AC / DC / HPC).
-- Dettaglio: sezione connettori al posto dei prezzi; niente "Andamento prezzi".
-- `PriceStatusFooter` con `ricaricaAggiornataAl` e la fonte.
-- Credito GSE/PUN in `InfoView` / `InfoScreens`.
-- Nuove fixture `aroundme`/`gestore`/`status` per l'elettrico, prese dal live dopo il deploy.
-- Privacy: nessun cambiamento, perché è il backend a scaricare dalla PUN. Servono solo
-  il credito alla fonte, i testi degli store e gli screenshot.
+- MyPBKit / `core`: `Fuel.elettrico` / `Fuel.ELETTRICO` (i picker lo mostrano da soli),
+  `SortMode.distance`, `ChargingPower` (`ac` / `dc` / `hpc`) in `SearchFilters.power`.
+  Il cambio di alimentazione passa da `select(fuel:)` (iOS) / `withFuel()` (Android), che
+  azzera Self/Servito e Potenza quando si passa tra carburanti ed Elettrico.
+- Con Elettrico la ricerca manda sempre `fuel=Elettrico&sort=distance` (`effectiveSort`),
+  più `potenza` se scelta, mai `self`. Per i carburanti la query non cambia (`fuel` solo
+  con `sort=price`, come il sito web).
+- Modelli: `potenzaMaxKw` (`maxPowerKw`), `connettori` (`Connector`, con `plugName`
+  "Type 2", "CCS2"… e `powerClass`), `ricaricaAggiornataAl` (`chargingUpdatedAt`),
+  `Station.isChargingStation` (id `ev-…`), `NearbySearchResult.nearest` / `highlighted`.
+  Il nome dell'operatore resta com'è (niente conversione delle maiuscole) e il comune
+  non ripete la provincia quando coincide ("Milano", non "Milano (Milano)").
+- Riquadro "Il più vicino" al posto di "Il più economico in zona" (iPhone, Watch, Android),
+  stesso colore verde.
+- Niente prezzi in lista, pin, callout e Watch: al loro posto "fino a N kW".
+- Filtri: con Elettrico niente "Ordina per", e Self/Servito diventa Potenza
+  (Tutte / AC / DC / HPC; il Watch non ha filtri). Il selettore del carburante resta
+  visibile con Elettrico anche se l'ordinamento salvato è alfabetico.
+- Dettaglio: sezioni "Connettori" e "Stazione di ricarica"; niente prezzi né
+  "Andamento prezzi" (lo storico di un id `ev-` risponde 404).
+- Piè di pagina "Colonnine aggiornate al …" con la fonte; in Info entrambe le date.
+- Credito "Dati colonnine: GSE, Piattaforma Unica Nazionale, CC BY 4.0" in `InfoView` /
+  `InfoScreens`, con i link alla PUN e alla licenza.
+- Icone: SF Symbol `ev.charger.fill` (`ios/Common/StationSymbols.swift`, condiviso con il
+  Watch); su Android `ic_ev_station` (Material Symbols Rounded "ev_station", piena).
+- Fixture reali di produzione: `aroundme_elettrico.json`, `gestore_elettrico.json`,
+  `status_ricarica.json` (12/12/2026).
+- Privacy: nessun cambiamento, perché è il backend a scaricare dalla PUN.
 
 ### Decisioni prese sul contratto (11/12/2026)
 
@@ -99,3 +120,15 @@ Dettagli nel contratto. In breve:
 2. Filtro `potenza=ac|dc|hpc` al posto di Self/Servito (`ac` = corrente alternata,
    `dc` = continua sotto i 150 kW, `hpc` = continua da 150 kW). Nelle app sostituisce
    il filtro Self/Servito con Elettrico; va azzerato quando si cambia alimentazione.
+
+## Da fare per il rilascio 1.3
+
+1. Merge di `feat/elettrico` in `main`.
+2. Versioni: `MARKETING_VERSION` 1.3 in `ios/project.yml` e `versionName` 1.3 su Android,
+   con nuovo build number / `versionCode` (skill `release`).
+3. Testi degli store (`docs/AppStore.md`, `docs/PlayStore.md`): descrizione, novità della
+   versione, parole chiave che citino le colonnine di ricarica.
+4. Screenshot nuovi con Elettrico (iPhone, Watch, Android).
+5. Privacy: nessuna risposta cambia; da ricontrollare solo che i testi pubblici
+   (`privacy-ios.html`, `privacy-android.html`) non dicano che l'app tratta solo carburanti.
+6. Frontend web: Elettrico per la parità, in una PR a parte nel repo del backend.
