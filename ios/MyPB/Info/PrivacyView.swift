@@ -35,7 +35,7 @@ struct PrivacyView: View {
                 }
 
                 section("Apple Watch") {
-                    Text("L'app per Apple Watch funziona allo stesso modo: se lo consenti, usa la posizione dell'orologio, solo mentre è in uso, e la invia al server MyPB solo per la ricerca richiesta. Sull'orologio ricorda solo il carburante scelto. «Portami qui» apre la destinazione in Mappe di Apple. Puoi revocare il permesso dalle impostazioni di localizzazione dell'orologio.")
+                    Text("L'app per Apple Watch funziona allo stesso modo: se lo consenti, usa la posizione dell'orologio, solo mentre è in uso, e la invia al server MyPB solo per la ricerca richiesta. Sull'orologio ricorda solo il carburante e il raggio di ricerca, che si scambia con l'iPhone abbinato tramite il collegamento diretto tra i due dispositivi, senza passare dal server MyPB. «Portami qui» apre la destinazione in Mappe di Apple. Puoi revocare il permesso dalle impostazioni di localizzazione dell'orologio.")
                 }
 
                 section("Dati sui distributori e sui prezzi") {
