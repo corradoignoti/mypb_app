@@ -2,8 +2,8 @@ import MapKit
 import MyPBKit
 import SwiftUI
 
-/// Every price of one station (`/gestore/<id>`), a small map and
-/// "Portami qui" in Maps on the watch.
+/// Every price of one station (`/gestore/<id>`), or the connectors of a
+/// charging station, a small map and "Portami qui" in Maps on the watch.
 struct WatchStationDetailView: View {
     let station: Station
 
@@ -16,14 +16,14 @@ struct WatchStationDetailView: View {
     var body: some View {
         List {
             Section {
-                prices
+                if station.isChargingStation { connectors } else { prices }
             }
 
             if let coordinate = shown.locationCoordinate {
                 Section {
                     Map(initialPosition: .region(MKCoordinateRegion(
                         center: coordinate, latitudinalMeters: 600, longitudinalMeters: 600))) {
-                        Marker(shown.brand ?? shown.displayName, systemImage: "fuelpump.fill", coordinate: coordinate)
+                        Marker(shown.brand ?? shown.displayName, systemImage: shown.symbol, coordinate: coordinate)
                     }
                     .frame(height: 110)
                     .allowsHitTesting(false)
@@ -43,7 +43,8 @@ struct WatchStationDetailView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let brand = shown.brand, !brand.isEmpty {
+                    // a charging station's brand is its operator, already the name
+                    if !shown.isChargingStation, let brand = shown.brand, !brand.isEmpty {
                         HStack(spacing: 4) {
                             BrandLogoView(station: shown, height: 16, maxWidth: 40)
                             Text(brand).font(.footnote)
@@ -85,6 +86,27 @@ struct WatchStationDetailView: View {
         }
     }
 
+    @ViewBuilder private var connectors: some View {
+        if let detail {
+            if detail.connectors.isEmpty {
+                Text("Nessun connettore indicato.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(detail.connectors.enumerated()), id: \.offset) { _, connector in
+                    WatchConnectorRow(connector: connector)
+                }
+            }
+        } else if let error {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(error).font(.footnote).foregroundStyle(.secondary)
+                Button("Riprova") { Task { await load() } }
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+        }
+    }
+
     private func load() async {
         do {
             detail = try await client.stationDetail(id: station.id)
@@ -100,6 +122,29 @@ struct WatchStationDetailView: View {
             address: nil)
         item.name = shown.brand ?? shown.displayName
         item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+    }
+}
+
+private struct WatchConnectorRow: View {
+    let connector: Connector
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(connector.plugName)
+                    .font(.footnote)
+                    .lineLimit(2)
+                Text(connector.powerText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Text("× \(connector.count)")
+                .font(.headline)
+                .monospacedDigit()
+                .accessibilityLabel(connector.count == 1 ? "1 connettore" : "\(connector.count) connettori")
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

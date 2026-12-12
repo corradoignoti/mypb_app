@@ -1,7 +1,8 @@
 import CoreLocation
 import MyPBKit
 
-/// Watch "Qui attorno": always from the current position, cheapest first.
+/// Watch "Qui attorno": always from the current position, cheapest first
+/// (nearest first for Elettrico).
 /// Only the fuel is user-tunable; radius and sort keep the app defaults.
 @Observable
 final class WatchNearbyModel {

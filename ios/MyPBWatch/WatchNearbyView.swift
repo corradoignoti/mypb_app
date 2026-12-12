@@ -2,13 +2,14 @@ import MyPBKit
 import SwiftUI
 
 struct WatchNearbyView: View {
-    /// The vertical pages: the cheapest station, then the full list.
-    enum Page: Hashable { case cheapest, list }
+    /// The vertical pages: the highlighted station (cheapest, or nearest
+    /// for Elettrico), then the full list.
+    enum Page: Hashable { case highlighted, list }
 
     @Environment(\.mypbClient) private var client
     @Environment(\.scenePhase) private var scenePhase
     @State private var model = WatchNearbyModel()
-    @State private var page = Page.cheapest
+    @State private var page = Page.highlighted
 
     var body: some View {
         NavigationStack {
@@ -24,15 +25,15 @@ struct WatchNearbyView: View {
                     }
                 }
                 .task(id: model.fuel) {
-                    page = .cheapest
+                    page = .highlighted
                     await model.search(using: client)
                 }
                 // watchOS usually resumes the app where it was left rather
                 // than relaunching it: opening it again must still show the
-                // cheapest station, searched from where the watch is now
+                // highlighted station, searched from where the watch is now
                 .onChange(of: scenePhase) { old, new in
                     guard new == .active else { return }
-                    page = .cheapest
+                    page = .highlighted
                     if old == .background { Task { await model.search(using: client) } }
                 }
         }
@@ -42,13 +43,14 @@ struct WatchNearbyView: View {
         if let problem = model.problem, !model.isLoading {
             problemView(problem)
         } else if let result = model.result {
-            // first page: the cheapest station; the Digital Crown pages down
-            // to the full list, cheapest first (and the fuel picker)
-            let cheapest = result.cheapest
-            TabView(selection: cheapest == nil ? .constant(.list) : $page) {
-                if let cheapest {
-                    WatchCheapestPage(item: cheapest.item, fuel: model.fuel, radiusKm: result.radiusKm)
-                        .tag(Page.cheapest)
+            // first page: the cheapest station (nearest for Elettrico); the
+            // Digital Crown pages down to the full list (and the fuel picker)
+            let highlighted = result.highlighted
+            TabView(selection: highlighted == nil ? .constant(.list) : $page) {
+                if let highlighted {
+                    WatchHighlightedPage(
+                        kind: highlighted.kind, item: highlighted.item, fuel: model.fuel, radiusKm: result.radiusKm)
+                        .tag(Page.highlighted)
                 }
                 list(result)
                     .tag(Page.list)
@@ -76,7 +78,7 @@ struct WatchNearbyView: View {
                         }
                     }
                 } footer: {
-                    Text("Entro \(MyPBFormat.number(result.radiusKm)) km · Dati: MIMIT")
+                    Text("Entro \(MyPBFormat.number(result.radiusKm)) km · Dati: \(model.fuel.isElectric ? "GSE, PUN" : "MIMIT")")
                 }
             }
         }
@@ -112,17 +114,19 @@ struct WatchNearbyView: View {
     }
 }
 
-/// First page: the cheapest station within the radius, big price first.
-private struct WatchCheapestPage: View {
+/// First page: the cheapest station within the radius, big price first; for
+/// Elettrico the nearest charging station, with its power.
+private struct WatchHighlightedPage: View {
+    let kind: NearbySearchResult.Highlight
     let item: NearbyStation
     let fuel: Fuel
     let radiusKm: Double
 
     var body: some View {
         VStack(spacing: 8) {
-            // the iPhone's "Il più economico in zona" card: light mint, dark text
+            // the iPhone's highlighted card: light mint, dark text
             VStack(alignment: .leading, spacing: 2) {
-                Label("Il più economico in zona", systemImage: "tag.fill")
+                Label(kind.title, systemImage: kind.symbol)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color.cheapest)
                     .lineLimit(1)
@@ -139,6 +143,12 @@ private struct WatchCheapestPage: View {
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
+                } else if let power = MyPBFormat.maxPower(item.maxPowerKw) {
+                    Text(power)
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
                 }
                 Text("\(fuel.displayName) · \(details)")
                     .font(.caption2)
@@ -152,7 +162,7 @@ private struct WatchCheapestPage: View {
             .accessibilityElement(children: .combine)
 
             NavigationLink(value: item.station) {
-                Text("Dettagli e prezzi")
+                Text(item.station.isChargingStation ? "Dettagli" : "Dettagli e prezzi")
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
@@ -181,10 +191,10 @@ private struct WatchStationRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
-                Text(item.price.map(MyPBFormat.price) ?? "–")
+                Text(value ?? "–")
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(item.price == nil ? .secondary : .primary)
+                    .foregroundStyle(value == nil ? .secondary : .primary)
                 Spacer()
                 Text(MyPBFormat.distance(item.distanceKm))
                     .font(.footnote)
@@ -204,6 +214,12 @@ private struct WatchStationRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The price, or the highest power of a charging station ("22 kW").
+    private var value: String? {
+        if item.station.isChargingStation { return item.maxPowerKw.map(MyPBFormat.power) }
+        return item.price.map(MyPBFormat.price)
     }
 }
 

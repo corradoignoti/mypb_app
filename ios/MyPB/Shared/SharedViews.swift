@@ -17,22 +17,6 @@ extension Station {
     }
 }
 
-extension NearbySearchResult.Highlight {
-    var title: String {
-        switch self {
-        case .cheapest: "Il più economico in zona"
-        case .nearest: "Il più vicino"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .cheapest: "tag.fill"
-        case .nearest: "location.fill"
-        }
-    }
-}
-
 extension NearbySearchResult {
     /// Results are charging stations: they show their power, not a price.
     var showsPower: Bool { sort == .distance }
