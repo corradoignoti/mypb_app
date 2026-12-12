@@ -43,6 +43,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import it.corradoignoti.mypb.R
+import it.corradoignoti.mypb.core.Connector
 import it.corradoignoti.mypb.core.FuelPrice
 import it.corradoignoti.mypb.core.HistoryPeriod
 import it.corradoignoti.mypb.core.MyPBClient
@@ -91,9 +92,12 @@ class StationDetailViewModel(
 
     private var historyJob: Job? = null
 
+    /** Charging stations have connectors instead of prices, and no price history. */
+    val isChargingStation: Boolean = Station(id).isChargingStation
+
     init {
         load()
-        loadHistory()
+        if (!isChargingStation) loadHistory()
     }
 
     /** Shows [period]: presets load at once, a custom range once its days are picked. */
@@ -140,7 +144,10 @@ class StationDetailViewModel(
     }
 }
 
-/** Registry data and every price of one station; shows what the list knows right away. */
+/**
+ * Registry data and every price of one station, or the connectors of a
+ * charging station; shows what the list knows right away.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StationDetailScreen(viewModel: StationDetailViewModel, onBack: () -> Unit) {
@@ -187,9 +194,24 @@ fun StationDetailScreen(viewModel: StationDetailViewModel, onBack: () -> Unit) {
                     item(key = "map") { StationMiniMap(c.latitude, c.longitude, Modifier.fillMaxWidth().height(220.dp)) }
                 }
 
-                item(key = "prices-header") { SectionHeader("Prezzi") }
+                val charging = viewModel.isChargingStation
+                item(key = "prices-header") { SectionHeader(if (charging) "Connettori" else "Prezzi") }
                 val detail = state.detail
                 when {
+                    charging && detail != null && detail.connectors.isEmpty() -> item(key = "no-connectors") {
+                        Text(
+                            "Nessun connettore indicato.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+
+                    charging && detail != null ->
+                        items(detail.connectors.withIndex().toList(), key = { "connector-${it.index}" }) { (index, connector) ->
+                            ConnectorRow(connector)
+                            if (index < detail.connectors.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp))
+                        }
+
                     detail != null && detail.prices.isEmpty() -> item(key = "no-prices") {
                         Text(
                             "Nessun prezzo disponibile.",
@@ -220,16 +242,18 @@ fun StationDetailScreen(viewModel: StationDetailViewModel, onBack: () -> Unit) {
                     }
                 }
 
-                priceHistoryItems(
-                    state = state.history,
-                    onPeriod = viewModel::selectPeriod,
-                    onFuel = viewModel::selectFuel,
-                    onRetry = viewModel::loadHistory,
-                )
+                if (!charging) {
+                    priceHistoryItems(
+                        state = state.history,
+                        onPeriod = viewModel::selectPeriod,
+                        onFuel = viewModel::selectFuel,
+                        onRetry = viewModel::loadHistory,
+                    )
+                }
 
                 if (station != null) {
-                    item(key = "station-header") { SectionHeader("Impianto") }
-                    item(key = "station") { StationFacts(station) }
+                    item(key = "station-header") { SectionHeader(if (charging) "Stazione di ricarica" else "Impianto") }
+                    item(key = "station") { if (charging) ChargingStationFacts(station) else StationFacts(station) }
                 }
             }
         }
@@ -260,6 +284,37 @@ private fun PriceRow(price: FuelPrice) {
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(MyPBFormat.price(price.price), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ConnectorRow(connector: Connector) {
+    val count = if (connector.count == 1) "1 connettore" else "${connector.count} connettori"
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(connector.plugName, style = MaterialTheme.typography.titleMedium)
+            Text(connector.powerText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            "× ${connector.count}",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { contentDescription = count },
+        )
+    }
+}
+
+/** A charging station's brand is its operator, already the name: no brand or kind rows. */
+@Composable
+private fun ChargingStationFacts(station: Station) {
+    Column {
+        Fact("Operatore", station.displayName)
+        Fact("Indirizzo", station.address)
+        Fact("Comune", station.displayCity)
     }
 }
 

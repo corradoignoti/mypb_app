@@ -78,7 +78,9 @@ import it.corradoignoti.mypb.core.PlaceSuggestion
 import it.corradoignoti.mypb.core.SearchFilters
 import it.corradoignoti.mypb.core.SortMode
 import it.corradoignoti.mypb.core.Station
-import it.corradoignoti.mypb.shared.CheapestStationCard
+import it.corradoignoti.mypb.shared.HighlightedStationCard
+import it.corradoignoti.mypb.shared.icon
+import it.corradoignoti.mypb.shared.showsPower
 import it.corradoignoti.mypb.shared.MessageView
 import it.corradoignoti.mypb.shared.StationRow
 import it.corradoignoti.mypb.shared.describedAs
@@ -174,7 +176,7 @@ fun NearbyScreen(
             result != null && result.results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val wider = SearchFilters.radiusChoices.firstOrNull { it > result.radiusKm }
                 MessageView(
-                    icon = R.drawable.ic_local_gas_station,
+                    icon = state.filters.fuel.icon,
                     title = "Nessun impianto",
                     text = "Nessun impianto trovato entro ${MyPBFormat.number(result.radiusKm)} km.",
                 ) {
@@ -303,7 +305,8 @@ private fun TopControls(
                     IconPill(R.drawable.ic_my_location, "Usa la tua posizione", onCurrentLocation)
                 }
             }
-            if (state.filters.sort == SortMode.PRICE) FuelMenu(state.filters.fuel, onFuel)
+            // with Elettrico (no sort choice) too, so there is a way back to the fuels
+            if (state.filters.sort == SortMode.PRICE || state.filters.fuel.isElectric) FuelMenu(state.filters.fuel, onFuel)
             IconPill(R.drawable.ic_tune, "Filtri", onFilters)
         }
     }
@@ -314,7 +317,7 @@ private fun FuelMenu(fuel: Fuel, onFuel: (Fuel) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Pill(onClick = { open = true }, description = "Carburante: ${fuel.displayName}") {
-            Icon(painterResource(R.drawable.ic_local_gas_station), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(fuel.icon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             Text(fuel.displayName, style = MaterialTheme.typography.labelLarge)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -357,7 +360,7 @@ private fun IconPill(icon: Int, description: String, onClick: () -> Unit) {
     }
 }
 
-/** Settings and the map/list switch, and on the map the selected station or the cheapest one. */
+/** Settings and the map/list switch, and on the map the selected station or the highlighted one. */
 @Composable
 private fun BottomControls(
     result: NearbySearchResult?,
@@ -370,7 +373,7 @@ private fun BottomControls(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val cheapest = result?.cheapest
+    val highlighted = result?.highlighted
     val selectedIndex = result?.results?.indexOfFirst { it.id == selection } ?: -1
     Column(
         modifier
@@ -409,12 +412,12 @@ private fun BottomControls(
                     val item = result.results[index]
                     ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            StationRow(index + 1, item, showsPrice = result.sort == SortMode.PRICE)
+                            StationRow(index + 1, item, showsPrice = result.sort == SortMode.PRICE, showsPower = result.showsPower)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(onClick = { onOpenStation(item.station) }, modifier = Modifier.weight(1f)) {
                                     Icon(painterResource(R.drawable.ic_info), null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Dettagli e prezzi", maxLines = 1)
+                                    Text(if (item.station.isChargingStation) "Dettagli" else "Dettagli e prezzi", maxLines = 1)
                                 }
                                 FilledTonalButton(
                                     onClick = { openDirections(context, item.station) },
@@ -427,14 +430,14 @@ private fun BottomControls(
                             }
                         }
                     }
-                } else if (cheapest != null) {
+                } else if (highlighted != null) {
                     // tap: select its pin, whose card has details and directions
                     ElevatedCard(
-                        onClick = { onSelect(cheapest.item.id) },
+                        onClick = { onSelect(highlighted.item.id) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(28.dp),
                     ) {
-                        CheapestStationCard(cheapest.rank, cheapest.item, Modifier.padding(18.dp))
+                        HighlightedStationCard(highlighted.kind, highlighted.rank, highlighted.item, Modifier.padding(18.dp))
                     }
                 }
             }

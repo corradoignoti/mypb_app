@@ -25,12 +25,14 @@ import it.corradoignoti.mypb.core.MyPBFormat
 import it.corradoignoti.mypb.core.NearbySearchResult
 import it.corradoignoti.mypb.core.SortMode
 import it.corradoignoti.mypb.core.Station
-import it.corradoignoti.mypb.shared.CheapestStationCard
+import it.corradoignoti.mypb.shared.HighlightedStationCard
 import it.corradoignoti.mypb.shared.PriceStatusFooter
 import it.corradoignoti.mypb.shared.StationRow
+import it.corradoignoti.mypb.shared.StatusSource
+import it.corradoignoti.mypb.shared.showsPower
 import it.corradoignoti.mypb.ui.Cheapest
 
-/** The search as a list: the cheapest on top, then every result in order. */
+/** The search as a list: the cheapest (or nearest, for Elettrico) on top, then every result in order. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StationList(
@@ -41,7 +43,7 @@ fun StationList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val cheapest = result.cheapest
+    val highlighted = result.highlighted
     val pullState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -57,14 +59,14 @@ fun StationList(
         },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-            if (cheapest != null) {
-                item(key = "cheapest") {
+            if (highlighted != null) {
+                item(key = "highlighted") {
                     Card(
-                        onClick = { onOpen(cheapest.item.station) },
+                        onClick = { onOpen(highlighted.item.station) },
                         colors = CardDefaults.cardColors(containerColor = Cheapest.container()),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
-                        CheapestStationCard(cheapest.rank, cheapest.item, Modifier.padding(16.dp))
+                        HighlightedStationCard(highlighted.kind, highlighted.rank, highlighted.item, Modifier.padding(16.dp))
                     }
                 }
             }
@@ -81,6 +83,7 @@ fun StationList(
                     rank = index + 1,
                     item = item,
                     showsPrice = result.sort == SortMode.PRICE,
+                    showsPower = result.showsPower,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOpen(item.station) }
@@ -90,7 +93,7 @@ fun StationList(
             }
             item(key = "footer") {
                 Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp)) {
-                    PriceStatusFooter()
+                    PriceStatusFooter(source = if (result.showsPower) StatusSource.CHARGING else StatusSource.FUELS)
                 }
             }
         }

@@ -86,7 +86,7 @@ class NearbyViewModel(
         }
     }
 
-    fun setFuel(fuel: Fuel) = _state.update { it.copy(filters = it.filters.copy(fuel = fuel)) }
+    fun setFuel(fuel: Fuel) = _state.update { it.copy(filters = it.filters.withFuel(fuel)) }
 
     fun setRadius(km: Double) = _state.update { it.copy(filters = it.filters.copy(radiusKm = km)) }
 
@@ -100,7 +100,7 @@ class NearbyViewModel(
         _state.update {
             it.copy(
                 preferences = preferences,
-                filters = it.filters.copy(fuel = preferences.fuel, radiusKm = preferences.radiusKm),
+                filters = it.filters.withFuel(preferences.fuel).copy(radiusKm = preferences.radiusKm),
             )
         }
     }

@@ -52,8 +52,13 @@ import it.corradoignoti.mypb.R
 import it.corradoignoti.mypb.core.BrandMark
 import it.corradoignoti.mypb.core.Directions
 import it.corradoignoti.mypb.core.MyPBClient
+import it.corradoignoti.mypb.core.MyPBDate
+import it.corradoignoti.mypb.core.Fuel
+import it.corradoignoti.mypb.core.Highlight
 import it.corradoignoti.mypb.core.MyPBFormat
+import it.corradoignoti.mypb.core.NearbySearchResult
 import it.corradoignoti.mypb.core.NearbyStation
+import it.corradoignoti.mypb.core.SortMode
 import it.corradoignoti.mypb.core.PriceStatus
 import it.corradoignoti.mypb.core.Station
 import it.corradoignoti.mypb.ui.Cheapest
@@ -162,8 +167,35 @@ fun RankBadge(rank: Int, color: Color = MaterialTheme.colorScheme.primary) {
     }
 }
 
+/** Results are charging stations: they show their power, not a price. */
+val NearbySearchResult.showsPower: Boolean get() = sort == SortMode.DISTANCE
+
+/** Icon of a fuel in the picker: the pump, or the charging station for Elettrico. */
+@get:DrawableRes
+val Fuel.icon: Int get() = if (isElectric) R.drawable.ic_ev_station else R.drawable.ic_local_gas_station
+
+val Highlight.title: String
+    get() = when (this) {
+        Highlight.CHEAPEST -> "Il più economico in zona"
+        Highlight.NEAREST -> "Il più vicino"
+    }
+
+@get:DrawableRes
+val Highlight.icon: Int
+    get() = when (this) {
+        Highlight.CHEAPEST -> R.drawable.ic_sell
+        Highlight.NEAREST -> R.drawable.ic_near_me
+    }
+
+/** Charging stations (`showsPower`) show "fino a 22 kW" where fuel stations show the price. */
 @Composable
-fun StationRow(rank: Int, item: NearbyStation, showsPrice: Boolean, modifier: Modifier = Modifier) {
+fun StationRow(
+    rank: Int,
+    item: NearbyStation,
+    showsPrice: Boolean,
+    modifier: Modifier = Modifier,
+    showsPower: Boolean = false,
+) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RankBadge(rank)
         BrandLogoSlot(item.station, width = 44.dp)
@@ -191,6 +223,10 @@ fun StationRow(rank: Int, item: NearbyStation, showsPrice: Boolean, modifier: Mo
                 } else {
                     Text("n.d.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            } else if (showsPower) {
+                MyPBFormat.maxPower(item.maxPowerKw)?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                }
             }
             Text(
                 MyPBFormat.distance(item.distanceKm),
@@ -202,19 +238,20 @@ fun StationRow(rank: Int, item: NearbyStation, showsPrice: Boolean, modifier: Mo
 }
 
 /**
- * "Il più economico in zona": the cheapest result, on top of the list and
- * floating over the map. The caller adds the container and the action.
+ * "Il più economico in zona" (or "Il più vicino" for Elettrico): the
+ * highlighted result, on top of the list and floating over the map. The
+ * caller adds the container and the action.
  */
 @Composable
-fun CheapestStationCard(rank: Int, item: NearbyStation, modifier: Modifier = Modifier) {
+fun HighlightedStationCard(kind: Highlight, rank: Int, item: NearbyStation, modifier: Modifier = Modifier) {
     val details = listOfNotNull("N. $rank", MyPBFormat.distance(item.distanceKm), item.station.displayAddress)
         .joinToString(" · ")
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(painterResource(R.drawable.ic_sell), null, Modifier.size(16.dp), tint = Cheapest.color)
+                Icon(painterResource(kind.icon), null, Modifier.size(16.dp), tint = Cheapest.color)
                 Text(
-                    "Il più economico in zona",
+                    kind.title,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = Cheapest.color,
@@ -238,8 +275,15 @@ fun CheapestStationCard(rank: Int, item: NearbyStation, modifier: Modifier = Mod
             )
         }
         Spacer(Modifier.width(8.dp))
-        item.price?.let {
-            Text(MyPBFormat.price(it), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        val price = item.price
+        val power = item.maxPowerKw
+        if (price != null) {
+            Text(MyPBFormat.price(price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        } else if (power != null) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text("fino a", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(MyPBFormat.power(power), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -263,16 +307,25 @@ fun openDirections(context: Context, station: Station) {
     }
 }
 
-/** "Prezzi aggiornati al …" line, like the web app footer. */
+/** Which update dates [PriceStatusFooter] shows. */
+enum class StatusSource { FUELS, CHARGING, ALL }
+
+/** "Prezzi aggiornati al …" line, like the web app footer; "Colonnine aggiornate al …" for charging stations. */
 @Composable
-fun PriceStatusFooter(modifier: Modifier = Modifier) {
+fun PriceStatusFooter(modifier: Modifier = Modifier, source: StatusSource = StatusSource.FUELS) {
     val client = LocalMyPBClient.current
     var text by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(client) {
+    LaunchedEffect(client, source) {
         text = try {
-            describePriceStatus(client.priceStatus())
+            val status = client.priceStatus()
+            when (source) {
+                StatusSource.FUELS -> describePriceStatus(status)
+                StatusSource.CHARGING -> describeChargingStatus(status)
+                StatusSource.ALL -> describePriceStatus(status) + "\n" + describeChargingStatus(status)
+            }
         } catch (_: Exception) {
-            "Stato aggiornamento prezzi non disponibile"
+            if (source == StatusSource.CHARGING) "Stato aggiornamento colonnine non disponibile"
+            else "Stato aggiornamento prezzi non disponibile"
         }
     }
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -291,6 +344,13 @@ fun PriceStatusFooter(modifier: Modifier = Modifier) {
 }
 
 private val dayFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ITALY)
+
+/** "Colonnine aggiornate al 12 dic 2026" and the source; only the source when the backend has no charging date. */
+fun describeChargingStatus(status: PriceStatus): String {
+    val source = "Dati colonnine: GSE, Piattaforma Unica Nazionale"
+    val updated = status.chargingUpdatedAt ?: return source
+    return "Colonnine aggiornate al ${dayFormatter.format(updated.atZone(MyPBDate.rome))}\n$source"
+}
 
 fun describePriceStatus(status: PriceStatus): String {
     val parts = buildList {

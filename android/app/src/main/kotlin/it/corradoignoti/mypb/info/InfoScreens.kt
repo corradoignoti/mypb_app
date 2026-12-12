@@ -35,10 +35,13 @@ import androidx.core.net.toUri
 import it.corradoignoti.mypb.R
 import it.corradoignoti.mypb.settings.LinkItem
 import it.corradoignoti.mypb.shared.PriceStatusFooter
+import it.corradoignoti.mypb.shared.StatusSource
 
 /** Links shown in the Info screens (the web app's footer and about page). */
 private object InfoLinks {
     const val MIMIT_DATASET = "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti"
+    const val PUN = "https://www.piattaformaunicanazionale.it"
+    const val CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/deed.it"
     const val SOURCE_CODE = "https://github.com/corradoignoti/mypb"
     const val ISSUES = "https://github.com/corradoignoti/mypb/issues"
     const val AUTHOR = "https://github.com/corradoignoti"
@@ -121,17 +124,20 @@ fun InfoScreen(onShowPrivacy: () -> Unit, onBack: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("MyPB", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Trova i distributori di carburante più vicini a te o a un indirizzo, confrontane i prezzi e consulta i dettagli di ogni impianto.",
+                "Trova i distributori di carburante e le colonnine di ricarica più vicini a te o a un indirizzo, confronta i prezzi dei carburanti e consulta i dettagli di ogni impianto.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Header("Come funziona")
-        Body("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico.")
+        Body("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico. Con «Elettrico» mostra le stazioni di ricarica, dalla più vicina, con la potenza massima e i connettori di ciascuna.")
 
         Header("Dati")
         Body("Anagrafica degli impianti e prezzi provengono dal dataset pubblico «Carburanti – prezzi praticati e anagrafica degli impianti» del Ministero delle Imprese e del Made in Italy (MIMIT), aggiornato una volta al giorno.")
         ExternalLink(R.drawable.ic_account_balance, "Dataset MIMIT", InfoLinks.MIMIT_DATASET)
+        Body("Le stazioni di ricarica provengono dalla Piattaforma Unica Nazionale (PUN) del GSE, aggiornata una volta al giorno. Dati colonnine: GSE, Piattaforma Unica Nazionale, CC BY 4.0.")
+        ExternalLink(R.drawable.ic_ev_station, "Piattaforma Unica Nazionale", InfoLinks.PUN)
+        ExternalLink(R.drawable.ic_info, "Licenza CC BY 4.0", InfoLinks.CC_BY_4)
         Body(
             "I loghi delle compagnie (Eni, IP, Q8, Esso, Tamoil, Lukoil e Repsol) provengono da Wikimedia Commons e sono usati senza modifiche. Sono marchi dei rispettivi proprietari, mostrati solo per identificare la bandiera di ogni impianto; MyPB non è affiliata a nessuna di esse. Per le altre bandiere viene mostrata l'iniziale del marchio.",
             secondary = true,
@@ -143,7 +149,7 @@ fun InfoScreen(onShowPrivacy: () -> Unit, onBack: () -> Unit) {
         TextButton(onClick = { context.openUrl(InfoLinks.OSM_COPYRIGHT) }, modifier = Modifier.padding(horizontal = 4.dp)) {
             Text("© OpenStreetMap contributors")
         }
-        PriceStatusFooter(Modifier.padding(16.dp))
+        PriceStatusFooter(Modifier.padding(16.dp), source = StatusSource.ALL)
         Body(
             "I prezzi sono quelli comunicati dai gestori al Ministero e possono differire da quelli esposti alla pompa.",
             secondary = true,

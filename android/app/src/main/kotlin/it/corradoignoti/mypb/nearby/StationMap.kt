@@ -71,7 +71,7 @@ internal const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
 /**
  * The search on a MapLibre map: the radius circle, the search center (the
  * user's dot, or a pin for a searched place) and one pin per station with its
- * rank and brand, the cheapest in green. Tapping a pin selects it.
+ * rank and brand, the cheapest (nearest for Elettrico) in green. Tapping a pin selects it.
  *
  * [contentPadding] is the part covered by the floating controls: the camera
  * frames the search circle inside the rest.
@@ -143,11 +143,11 @@ fun StationMap(
     LaunchedEffect(loaded, result) {
         val (map, style) = loaded ?: return@LaunchedEffect
         val renderer = PinRenderer(context, density.density, accent, Cheapest.color.toArgb(), surface)
-        val cheapestId = result.cheapest?.item?.id
+        val highlightedId = result.highlighted?.item?.id
         style.addImages(
             HashMap(
                 result.results.withIndex().associate { (index, item) ->
-                    "pin-${item.id}" to renderer.render(item.station, index + 1, item.id == cheapestId)
+                    "pin-${item.id}" to renderer.render(item.station, index + 1, item.id == highlightedId)
                 },
             ),
         )
@@ -177,7 +177,7 @@ fun StationMap(
     // pins: selection makes one bigger and brings it on top
     LaunchedEffect(loaded, result, selection) {
         val (_, style) = loaded ?: return@LaunchedEffect
-        val cheapestId = result.cheapest?.item?.id
+        val highlightedId = result.highlighted?.item?.id
         val features = result.results.mapIndexedNotNull { index, item ->
             val c = item.station.coordinate ?: return@mapIndexedNotNull null
             Feature.fromGeometry(Point.fromLngLat(c.longitude, c.latitude)).apply {
@@ -185,14 +185,18 @@ fun StationMap(
                 addStringProperty("icon", "pin-${item.id}")
                 addStringProperty(
                     "label",
-                    if (result.sort == SortMode.PRICE && item.price != null) MyPBFormat.price(item.price) else item.station.brand.orEmpty(),
+                    when {
+                        result.sort == SortMode.PRICE && item.price != null -> MyPBFormat.price(item.price)
+                        result.sort == SortMode.DISTANCE && item.maxPowerKw != null -> MyPBFormat.power(item.maxPowerKw)
+                        else -> item.station.brand.orEmpty()
+                    },
                 )
                 addNumberProperty("scale", if (item.id == selection) 1.25 else 1.0)
                 addNumberProperty(
                     "z",
                     when (item.id) {
                         selection -> 1000
-                        cheapestId -> 999
+                        highlightedId -> 999
                         else -> 500 - index // nearer ranks on top
                     },
                 )
@@ -288,7 +292,7 @@ private fun addLayers(style: Style, accent: Int, text: Int, halo: Int) {
             PropertyFactory.iconIgnorePlacement(true),
             PropertyFactory.iconSize(Expression.get("scale")),
             PropertyFactory.symbolSortKey(Expression.get("z")),
-            // price (or brand) under the pin; hidden where labels collide
+            // price, power (Elettrico) or brand under the pin; hidden where labels collide
             PropertyFactory.textField(Expression.get("label")),
             PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
             PropertyFactory.textSize(12f),
