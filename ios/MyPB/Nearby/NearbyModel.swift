@@ -28,7 +28,7 @@ final class NearbyModel {
     var preferences = SearchPreferences.load() {
         didSet {
             preferences.save()
-            filters.fuel = preferences.fuel
+            filters.select(fuel: preferences.fuel)
             filters.radiusKm = preferences.radiusKm
         }
     }

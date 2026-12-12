@@ -7,10 +7,10 @@ struct StationListView: View {
 
     var body: some View {
         List {
-            if let cheapest = result.cheapest {
+            if let highlighted = result.highlighted {
                 Section {
-                    NavigationLink(value: cheapest.item.station) {
-                        CheapestStationCard(rank: cheapest.rank, item: cheapest.item)
+                    NavigationLink(value: highlighted.item.station) {
+                        HighlightedStationCard(kind: highlighted.kind, rank: highlighted.rank, item: highlighted.item)
                     }
                     .listRowBackground(Color.cheapest.opacity(0.12))
                 }
@@ -18,13 +18,14 @@ struct StationListView: View {
             Section {
                 ForEach(Array(result.results.enumerated()), id: \.element.id) { index, item in
                     NavigationLink(value: item.station) {
-                        StationRow(rank: index + 1, item: item, showsPrice: result.sort == .price)
+                        StationRow(rank: index + 1, item: item, showsPrice: result.sort == .price,
+                                   showsPower: result.showsPower)
                     }
                 }
             } header: {
                 Text(headerText)
             } footer: {
-                PriceStatusFooter()
+                PriceStatusFooter(source: result.showsPower ? .charging : .fuels)
                     .padding(.top, 24)
             }
         }
@@ -44,6 +45,8 @@ struct StationRow: View {
     let rank: Int
     let item: NearbyStation
     let showsPrice: Bool
+    /// Charging stations: "fino a 22 kW" where fuel stations show the price.
+    var showsPower = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -72,6 +75,10 @@ struct StationRow: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
+                } else if showsPower, let power = MyPBFormat.maxPower(item.maxPowerKw) {
+                    Text(power)
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
                 }
                 Text(MyPBFormat.distance(item.distanceKm))
                     .font(.subheadline)

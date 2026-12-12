@@ -3,6 +3,8 @@ import SwiftUI
 /// Links shown in the Info screens (the web app's footer and about page).
 enum InfoLinks {
     static let mimitDataset = URL(string: "https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti")!
+    static let pun = URL(string: "https://www.piattaformaunicanazionale.it")!
+    static let ccBy4 = URL(string: "https://creativecommons.org/licenses/by/4.0/deed.it")!
     static let sourceCode = URL(string: "https://github.com/corradoignoti/mypb")!
     static let issues = URL(string: "https://github.com/corradoignoti/mypb/issues")!
     static let author = URL(string: "https://github.com/corradoignoti")!
@@ -19,14 +21,14 @@ struct InfoView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("MyPB")
                         .font(.title2.bold())
-                    Text("Trova i distributori di carburante più vicini a te o a un indirizzo, confrontane i prezzi e consulta i dettagli di ogni impianto.")
+                    Text("Trova i distributori di carburante e le colonnine di ricarica più vicini a te o a un indirizzo, confronta i prezzi dei carburanti e consulta i dettagli di ogni impianto.")
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
             }
 
             Section {
-                Text("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico.")
+                Text("La ricerca «Qui attorno» mostra gli impianti entro il raggio scelto dalla tua posizione o dall'indirizzo cercato, ordinati dal prezzo più basso per il carburante selezionato oppure in ordine alfabetico. Con «Elettrico» mostra le stazioni di ricarica, dalla più vicina, con la potenza massima e i connettori di ciascuna.")
             } header: {
                 Text("Come funziona")
             }
@@ -39,7 +41,14 @@ struct InfoView: View {
                 Text("I loghi delle compagnie (Eni, IP, Q8, Esso, Tamoil, Lukoil e Repsol) provengono da Wikimedia Commons e sono usati senza modifiche. Sono marchi dei rispettivi proprietari, mostrati solo per identificare la bandiera di ogni impianto; MyPB non è affiliata a nessuna di esse. Per le altre bandiere viene mostrata l'iniziale del marchio.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                PriceStatusFooter()
+                Text("Le stazioni di ricarica provengono dalla Piattaforma Unica Nazionale (PUN) del GSE, aggiornata una volta al giorno. Dati colonnine: GSE, Piattaforma Unica Nazionale, CC BY 4.0.")
+                Link(destination: InfoLinks.pun) {
+                    Label("Piattaforma Unica Nazionale", systemImage: "ev.charger")
+                }
+                Link(destination: InfoLinks.ccBy4) {
+                    Label("Licenza CC BY 4.0", systemImage: "doc.text")
+                }
+                PriceStatusFooter(source: .all)
             } header: {
                 Text("Dati")
             } footer: {

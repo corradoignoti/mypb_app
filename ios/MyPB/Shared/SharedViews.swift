@@ -17,17 +17,39 @@ extension Station {
     }
 }
 
-/// "Il più economico in zona": the cheapest result, shown on top of the
-/// list and floating over the map. The caller adds the container (list row
-/// or glass card) and the action.
-struct CheapestStationCard: View {
+extension NearbySearchResult.Highlight {
+    var title: String {
+        switch self {
+        case .cheapest: "Il più economico in zona"
+        case .nearest: "Il più vicino"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .cheapest: "tag.fill"
+        case .nearest: "location.fill"
+        }
+    }
+}
+
+extension NearbySearchResult {
+    /// Results are charging stations: they show their power, not a price.
+    var showsPower: Bool { sort == .distance }
+}
+
+/// "Il più economico in zona" (or "Il più vicino" for Elettrico): the
+/// highlighted result, shown on top of the list and floating over the map.
+/// The caller adds the container (list row or glass card) and the action.
+struct HighlightedStationCard: View {
+    let kind: NearbySearchResult.Highlight
     let rank: Int
     let item: NearbyStation
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Label("Il più economico in zona", systemImage: "tag.fill")
+                Label(kind.title, systemImage: kind.symbol)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.cheapest)
                 HStack(spacing: 8) {
@@ -46,6 +68,15 @@ struct CheapestStationCard: View {
                 Text(MyPBFormat.price(price))
                     .font(.title2.weight(.bold))
                     .monospacedDigit()
+            } else if let power = item.maxPowerKw {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("fino a")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(MyPBFormat.power(power))
+                        .font(.title2.weight(.bold))
+                        .monospacedDigit()
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -95,8 +126,13 @@ struct DirectionsMenu: View {
     }
 }
 
-/// "Prezzi aggiornati al …" line, like the web app footer.
+/// "Prezzi aggiornati al …" line, like the web app footer; "Colonnine
+/// aggiornate al …" for charging stations.
 struct PriceStatusFooter: View {
+    enum Source { case fuels, charging, all }
+
+    var source = Source.fuels
+
     @Environment(\.mypbClient) private var client
     @State private var text: String?
 
@@ -112,16 +148,31 @@ struct PriceStatusFooter: View {
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .task { await load() }
+        .task(id: source) { await load() }
     }
 
     private func load() async {
         do {
             let status = try await client.priceStatus()
-            text = Self.describe(status)
+            switch source {
+            case .fuels: text = Self.describe(status)
+            case .charging: text = Self.describeCharging(status)
+            case .all: text = Self.describe(status) + "\n" + Self.describeCharging(status)
+            }
         } catch {
-            text = "Stato aggiornamento prezzi non disponibile"
+            text = source == .charging
+                ? "Stato aggiornamento colonnine non disponibile"
+                : "Stato aggiornamento prezzi non disponibile"
         }
+    }
+
+    /// "Colonnine aggiornate al 12 dic 2026 · Dati: GSE, PUN"; only the
+    /// source when the backend has no charging date.
+    static func describeCharging(_ status: PriceStatus) -> String {
+        let source = "Dati colonnine: GSE, Piattaforma Unica Nazionale"
+        guard let date = status.chargingUpdatedAt else { return source }
+        let day = date.formatted(.dateTime.day().month().year().locale(Locale(identifier: "it_IT")))
+        return "Colonnine aggiornate al \(day)\n\(source)"
     }
 
     static func describe(_ status: PriceStatus) -> String {

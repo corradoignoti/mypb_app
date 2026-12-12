@@ -1,6 +1,19 @@
 import MyPBKit
 import SwiftUI
 
+extension SearchFilters {
+    /// The fuel for pickers: setting it goes through `select(fuel:)`, which
+    /// clears the filters that don't apply to the new fuel.
+    var chosenFuel: Fuel {
+        get { fuel }
+        set { select(fuel: newValue) }
+    }
+
+    /// The fuel picker shows with price sorting, and always with Elettrico
+    /// (which has no sort choice), so there is a way back to the fuels.
+    var showsFuelPicker: Bool { sort == .price || fuel.isElectric }
+}
+
 /// The web app's "Ricerca avanzata" fields. Changes apply immediately and
 /// last until the app quits; the saved defaults live in Impostazioni.
 struct FiltersView: View {
@@ -13,16 +26,19 @@ struct FiltersView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Ordina per", selection: $filters.sort) {
-                        Text("Prezzo").tag(SortMode.price)
-                        Text("Alfabetico").tag(SortMode.alphabetical)
+                    // Elettrico is always sorted by distance
+                    if !filters.fuel.isElectric {
+                        Picker("Ordina per", selection: $filters.sort) {
+                            Text("Prezzo").tag(SortMode.price)
+                            Text("Alfabetico").tag(SortMode.alphabetical)
+                        }
                     }
                     Picker("Ordine", selection: $filters.order) {
                         Text("Crescente").tag(SortOrder.ascending)
                         Text("Decrescente").tag(SortOrder.descending)
                     }
-                    if filters.sort == .price {
-                        Picker("Carburante", selection: $filters.fuel) {
+                    if filters.showsFuelPicker {
+                        Picker("Carburante", selection: $filters.chosenFuel) {
                             ForEach(Fuel.allCases) { Text($0.displayName).tag($0) }
                         }
                     }
@@ -33,10 +49,19 @@ struct FiltersView: View {
                             Text("\(MyPBFormat.number($0)) km").tag($0)
                         }
                     }
-                    Picker("Tipo", selection: $filters.service) {
-                        Text("Tutti").tag(ServiceType?.none)
-                        Text("Self").tag(ServiceType?.some(.selfService))
-                        Text("Servito").tag(ServiceType?.some(.attended))
+                    if filters.fuel.isElectric {
+                        Picker("Potenza", selection: $filters.power) {
+                            Text("Tutte").tag(ChargingPower?.none)
+                            ForEach(ChargingPower.allCases, id: \.self) {
+                                Text($0.displayName).tag(ChargingPower?.some($0))
+                            }
+                        }
+                    } else {
+                        Picker("Tipo", selection: $filters.service) {
+                            Text("Tutti").tag(ServiceType?.none)
+                            Text("Self").tag(ServiceType?.some(.selfService))
+                            Text("Servito").tag(ServiceType?.some(.attended))
+                        }
                     }
                 }
                 Section {

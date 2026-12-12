@@ -27,7 +27,7 @@ struct StationMapView: View {
     }
 
     var body: some View {
-        let cheapest = result.cheapest  // once per body: it walks all the results
+        let highlighted = result.highlighted  // once per body: it walks all the results
         return Map(position: $position, selection: $selection) {
             MapCircle(center: center, radius: result.radiusKm * 1000)
                 .foregroundStyle(.blue.opacity(0.06))
@@ -44,7 +44,7 @@ struct StationMapView: View {
                 Annotation(title(for: entry.item), coordinate: entry.coordinate, anchor: .bottom) {
                     StationPin(rank: entry.rank, station: entry.item.station,
                                isSelected: selection == entry.item.id,
-                               isCheapest: cheapest?.item.id == entry.item.id)
+                               highlight: highlighted?.item.id == entry.item.id ? highlighted?.kind : nil)
                 }
                 .tag(entry.item.id)
             }
@@ -60,16 +60,17 @@ struct StationMapView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let selected = ranked.first(where: { $0.item.id == selection }) {
-                StationCallout(rank: selected.rank, item: selected.item, showsPrice: result.sort == .price)
+                StationCallout(rank: selected.rank, item: selected.item, showsPrice: result.sort == .price,
+                               showsPower: result.showsPower)
                     .padding(.horizontal)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if let cheapest {
+            } else if let highlighted {
                 // tap: select its pin, whose callout has details and directions
                 Button {
-                    selection = cheapest.item.id
+                    selection = highlighted.item.id
                 } label: {
-                    CheapestStationCard(rank: cheapest.rank, item: cheapest.item)
+                    HighlightedStationCard(kind: highlighted.kind, rank: highlighted.rank, item: highlighted.item)
                         .padding(18)
                         .contentShape(.rect)
                 }
@@ -84,9 +85,11 @@ struct StationMapView: View {
         .animation(.snappy, value: selection)
     }
 
-    /// Price under the pin when sorting by price, brand otherwise.
+    /// Price under the pin when sorting by price, power for charging
+    /// stations, brand otherwise.
     private func title(for item: NearbyStation) -> String {
         if result.sort == .price, let price = item.price { return MyPBFormat.price(price) }
+        if result.showsPower, let power = item.maxPowerKw { return MyPBFormat.power(power) }
         return item.station.brand ?? ""
     }
 
@@ -105,10 +108,12 @@ private struct StationPin: View {
     let rank: Int
     let station: Station
     let isSelected: Bool
-    /// Drawn in `Color.cheapest`, like its "Il più economico" card.
-    var isCheapest = false
+    /// The highlighted station ("Il più economico" or "Il più vicino"),
+    /// drawn in `Color.cheapest` like its card.
+    var highlight: NearbySearchResult.Highlight?
 
-    private var color: Color { isCheapest ? .cheapest : .accentColor }
+    private var isHighlighted: Bool { highlight != nil }
+    private var color: Color { isHighlighted ? .cheapest : .accentColor }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -116,7 +121,7 @@ private struct StationPin: View {
                 .padding(5)
                 .background(.background, in: .rect(cornerRadius: 11))
                 .overlay(RoundedRectangle(cornerRadius: 11)
-                    .strokeBorder(color, lineWidth: isSelected || isCheapest ? 2.5 : 1.5))
+                    .strokeBorder(color, lineWidth: isSelected || isHighlighted ? 2.5 : 1.5))
             Triangle()
                 .fill(color)
                 .frame(width: 10, height: 6)
@@ -136,7 +141,17 @@ private struct StationPin: View {
         .scaleEffect(isSelected ? 1.2 : 1, anchor: .bottom)
         .animation(.snappy, value: isSelected)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(rank). \(station.brand ?? station.name ?? "")\(isCheapest ? ", il più economico" : "")")
+        .accessibilityLabel("\(rank). \(station.brand ?? station.name ?? "")\(accessibilitySuffix)")
+    }
+}
+
+extension StationPin {
+    fileprivate var accessibilitySuffix: String {
+        switch highlight {
+        case .cheapest: ", il più economico"
+        case .nearest: ", il più vicino"
+        case nil: ""
+        }
     }
 }
 
@@ -157,13 +172,15 @@ private struct StationCallout: View {
     let rank: Int
     let item: NearbyStation
     let showsPrice: Bool
+    var showsPower = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            StationRow(rank: rank, item: item, showsPrice: showsPrice)
+            StationRow(rank: rank, item: item, showsPrice: showsPrice, showsPower: showsPower)
             HStack(spacing: 10) {
                 NavigationLink(value: item.station) {
-                    Label("Dettagli e prezzi", systemImage: "info.circle")
+                    Label(item.station.isChargingStation ? "Dettagli" : "Dettagli e prezzi",
+                          systemImage: "info.circle")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)

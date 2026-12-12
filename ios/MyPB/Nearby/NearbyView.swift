@@ -57,7 +57,8 @@ struct NearbyView: View {
         } else if let result = model.result {
             if result.results.isEmpty {
                 ContentUnavailableView {
-                    Label("Nessun impianto", systemImage: "fuelpump.slash")
+                    Label("Nessun impianto",
+                          systemImage: model.filters.fuel.isElectric ? "bolt.slash.fill" : "fuelpump.slash")
                 } description: {
                     Text("Nessun impianto trovato entro \(MyPBFormat.number(result.radiusKm)) km.")
                 } actions: {
@@ -158,13 +159,13 @@ struct NearbyView: View {
 
                 Spacer(minLength: 0)
 
-                if model.filters.sort == .price {
+                if model.filters.showsFuelPicker {
                     Menu {
-                        Picker("Carburante", selection: $model.filters.fuel) {
+                        Picker("Carburante", selection: $model.filters.chosenFuel) {
                             ForEach(Fuel.allCases) { Text($0.displayName).tag($0) }
                         }
                     } label: {
-                        Label(model.filters.fuel.displayName, systemImage: "fuelpump.fill")
+                        Label(model.filters.fuel.displayName, systemImage: model.filters.fuel.symbol)
                     }
                     .accessibilityLabel("Carburante: \(model.filters.fuel.displayName)")
                     .glassEffectID("fuel", in: glass)

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Colours of the "Il più economico" highlight, shared by iPhone and Watch.
+/// Colours of the highlighted station ("Il più economico in zona", or "Il più
+/// vicino" for Elettrico), shared by iPhone and Watch.
 extension Color {
-    /// Marks the cheapest station: its label, card and map pin.
+    /// Marks the highlighted station: its label, card and map pin.
     static let cheapest = Color.green
 
     /// The light mint of the iPhone's cheapest card: `cheapest` at 12% over
