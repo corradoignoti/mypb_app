@@ -50,7 +50,7 @@ demo notifications -e visible false
 
 # fresh app state: defaults, presentation already seen, location granted
 $adb shell pm clear $pkg >/dev/null
-$adb shell "run-as $pkg sh -c 'mkdir -p shared_prefs && echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?><map><int name=\\\"onboardingSeenVersion\\\" value=\\\"1\\\" /></map>\" > shared_prefs/mypb.xml'"
+$adb shell "run-as $pkg sh -c 'mkdir -p shared_prefs && echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?><map><int name=\\\"onboardingSeenVersion\\\" value=\\\"1\\\" /><int name=\\\"whatsNewSeenVersion\\\" value=\\\"99\\\" /></map>\" > shared_prefs/mypb.xml'"
 $adb shell pm grant $pkg android.permission.ACCESS_FINE_LOCATION
 $adb shell pm grant $pkg android.permission.ACCESS_COARSE_LOCATION
 

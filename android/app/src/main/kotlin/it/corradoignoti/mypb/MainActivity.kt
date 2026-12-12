@@ -28,8 +28,10 @@ import it.corradoignoti.mypb.nearby.AddressSearchViewModel
 import it.corradoignoti.mypb.nearby.NearbyScreen
 import it.corradoignoti.mypb.nearby.NearbyViewModel
 import it.corradoignoti.mypb.onboarding.OnboardingScreen
+import it.corradoignoti.mypb.onboarding.WhatsNewSheet
 import it.corradoignoti.mypb.settings.AppPreferences
 import it.corradoignoti.mypb.settings.Onboarding
+import it.corradoignoti.mypb.settings.WhatsNew
 import it.corradoignoti.mypb.settings.SettingsScreen
 import it.corradoignoti.mypb.shared.LocalMyPBClient
 import it.corradoignoti.mypb.station.StationDetailScreen
@@ -58,14 +60,25 @@ class MainActivity : ComponentActivity() {
             MyPBTheme {
                 CompositionLocalProvider(LocalMyPBClient provides client) {
                     var seenOnboarding by remember { mutableIntStateOf(storage.onboardingSeenVersion) }
+                    var seenWhatsNew by remember { mutableIntStateOf(storage.whatsNewSeenVersion) }
                     if (seenOnboarding < Onboarding.VERSION) {
                         // the app (and the location prompt) waits for "Continua"
                         OnboardingScreen(announcesLocationRequest = !hasLocationPermission()) {
+                            // the presentation already covers what's new
+                            storage.whatsNewSeenVersion = WhatsNew.VERSION
+                            seenWhatsNew = WhatsNew.VERSION
                             storage.onboardingSeenVersion = Onboarding.VERSION
                             seenOnboarding = Onboarding.VERSION
                         }
                     } else {
                         App(storage)
+                        // only users who saw the presentation in an earlier version
+                        if (seenOnboarding >= 1 && seenWhatsNew < WhatsNew.VERSION) {
+                            WhatsNewSheet {
+                                storage.whatsNewSeenVersion = WhatsNew.VERSION
+                                seenWhatsNew = WhatsNew.VERSION
+                            }
+                        }
                     }
                 }
             }

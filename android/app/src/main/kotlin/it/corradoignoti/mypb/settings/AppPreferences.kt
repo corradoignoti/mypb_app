@@ -22,9 +22,15 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt(ONBOARDING_KEY, 0)
         set(value) = prefs.edit { putInt(ONBOARDING_KEY, value) }
 
+    /** Last [WhatsNew.VERSION] the user dismissed; 0 = never. */
+    var whatsNewSeenVersion: Int
+        get() = prefs.getInt(WHATS_NEW_KEY, 0)
+        set(value) = prefs.edit { putInt(WHATS_NEW_KEY, value) }
+
     private companion object {
         const val SEARCH_KEY = "searchPreferences"
         const val ONBOARDING_KEY = "onboardingSeenVersion"
+        const val WHATS_NEW_KEY = "whatsNewSeenVersion"
     }
 }
 
@@ -33,6 +39,14 @@ object Onboarding {
      * Bump to show the presentation again to users who update from an older
      * version (only with the owner's say-so). New installs always see it.
      * 1 = MyPB 1.1, the first Android version.
+     */
+    const val VERSION = 1
+}
+
+object WhatsNew {
+    /**
+     * Bump with a new "Novità" box, shown once to users who saw the
+     * presentation in an earlier version. 1 = Elettrico (MyPB 1.3).
      */
     const val VERSION = 1
 }

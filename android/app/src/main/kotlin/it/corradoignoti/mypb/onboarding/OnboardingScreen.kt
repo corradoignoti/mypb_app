@@ -50,9 +50,14 @@ private val features = listOf(
         "Sulla mappa trovi i distributori attorno a te, con il più economico in evidenza. Tocca «Elenco», in basso, per vederli in ordine di prezzo.",
     ),
     Feature(
+        R.drawable.ic_ev_station,
+        "Colonnine di ricarica",
+        "Scegli «Elettrico» per vedere le stazioni di ricarica attorno a te, dalla più vicina, con potenza e connettori.",
+    ),
+    Feature(
         R.drawable.ic_search,
         "Cerca dove vuoi",
-        "Parti dalla tua posizione o tocca la posizione in alto per cercare un indirizzo. Accanto scegli il carburante; raggio e ordinamento sono nei Filtri.",
+        "Parti dalla tua posizione o tocca la posizione in alto per cercare un indirizzo. Accanto scegli il carburante, o Elettrico; raggio e ordinamento sono nei Filtri.",
     ),
     Feature(
         R.drawable.ic_directions,
