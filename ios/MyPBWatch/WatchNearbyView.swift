@@ -24,7 +24,8 @@ struct WatchNearbyView: View {
                         .disabled(model.isLoading)
                     }
                 }
-                .task(id: model.fuel) {
+                // a new fuel or radius (also from the iPhone) searches again
+                .task(id: model.filters) {
                     page = .highlighted
                     await model.search(using: client)
                 }

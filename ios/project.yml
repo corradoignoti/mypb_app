@@ -67,7 +67,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 
   # Apple Watch app, embedded in the iPhone app but independent: it gets
-  # location and network on the watch, no WatchConnectivity.
+  # location and network on the watch. WatchConnectivity only carries its
+  # search settings (fuel, radius) from and to the iPhone: WatchSettingsSync.
   MyPBWatch:
     type: application
     platform: watchOS

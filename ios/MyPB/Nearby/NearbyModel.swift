@@ -24,10 +24,12 @@ final class NearbyModel {
     }
 
     var origin: SearchOrigin = .currentLocation
-    /// Saved in Impostazioni; a change applies to the current search too.
+    /// Saved in Impostazioni; a change applies to the current search too,
+    /// and to the Apple Watch settings (overwriting a watch-only choice).
     var preferences = SearchPreferences.load() {
         didSet {
             preferences.save()
+            WatchSettingsSync.shared.update(WatchSearchSettings(preferences: preferences))
             filters.select(fuel: preferences.fuel)
             filters.radiusKm = preferences.radiusKm
         }
