@@ -23,7 +23,7 @@ Sulla schermata Home resta `MyPB` (`app_name`).
 **Descrizione breve (max 80)**
 
 ```
-Distributori vicini e prezzi ufficiali del carburante. Senza pubblicità.
+Distributori, prezzi ufficiali del carburante e colonnine di ricarica vicine.
 ```
 
 **Descrizione completa (max 4000)**
@@ -38,13 +38,14 @@ MyPB ti aiuta a trovare i distributori di carburante più vicini e a confrontarn
 • Filtri: raggio di ricerca, self o servito, ordine crescente o decrescente.
 • Scheda impianto: tutti i prezzi, self e servito, con data e ora dell'ultima comunicazione, gestore e indirizzo.
 • Andamento prezzi: come sono cambiati i prezzi dell'impianto nell'ultima settimana, mese, anno o in un periodo a scelta, con minimo, massimo e media.
+• Elettrico: le colonnine di ricarica vicine, dalla più vicina, con potenza massima e connettori, dai dati della Piattaforma Unica Nazionale (PUN) del GSE.
 • Portami qui: apri le indicazioni nella tua app di navigazione preferita.
 
 Niente account, niente pubblicità, niente tracciamento. La posizione serve solo a cercare i distributori vicini e non viene salvata in alcun database.
 
 Mappe © OpenStreetMap, servite da OpenFreeMap. Ricerca degli indirizzi con Photon di komoot.
 
-I prezzi sono quelli comunicati dai gestori al MIMIT e possono non essere aggiornati in tempo reale: controlla sempre il prezzo esposto alla pompa. MyPB non è affiliata al MIMIT né ad alcuna compagnia petrolifera.
+I prezzi sono quelli comunicati dai gestori al MIMIT e possono non essere aggiornati in tempo reale: controlla sempre il prezzo esposto alla pompa. Dati colonnine: GSE, Piattaforma Unica Nazionale, CC BY 4.0. MyPB non è affiliata al MIMIT, al GSE né ad alcuna compagnia petrolifera.
 ```
 
 **Grafica** (generata da `android/scripts/play-graphics.sh` in `docs/play/`)
@@ -126,10 +127,10 @@ aggiornare insieme: questa sezione, `PrivacyScreen` nell'app e
 
 ## Note di rilascio (max 500 per lingua)
 
-**1.2 (prima versione Android)**
+**1.3 (prima versione Android)**
 
 ```
-Prima versione per Android: i distributori più vicini e i loro prezzi ufficiali, sulla mappa o in elenco, con il più economico in evidenza, ricerca per indirizzo, filtri e «Portami qui», con l'andamento dei prezzi nel tempo.
+Prima versione per Android: i distributori più vicini e i loro prezzi ufficiali, sulla mappa o in elenco, con il più economico in evidenza, l'andamento dei prezzi nel tempo, ricerca per indirizzo, filtri e «Portami qui». Con «Elettrico» trovi anche le colonnine di ricarica vicine, con potenza e connettori.
 ```
 
 ## Screenshot
@@ -146,7 +147,7 @@ modalità demo (9:41).
 4. `04-dettaglio.png`: scheda impianto
 5. `05-andamento.png`: andamento prezzi dell'impianto (ultimo mese)
 6. `06-filtri.png`: filtri
-7. `07-ricerca.png`: ricerca di un indirizzo
+7. `07-elettrico.png`: mappa delle colonnine di ricarica, con «Il più vicino»
 8. `08-benvenuto.png`: presentazione iniziale
 
 ## Firma e caricamento

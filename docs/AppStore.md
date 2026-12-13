@@ -44,22 +44,36 @@ partire.
 comunicazione, gestore e indirizzo.
 • Andamento prezzi: come sono cambiati i prezzi dell'impianto nell'ultima
 settimana, mese, anno o in un periodo a scelta, con minimo, massimo e media.
+• Elettrico: le colonnine di ricarica vicine, dalla più vicina, con potenza
+massima e connettori, dai dati della Piattaforma Unica Nazionale (PUN) del GSE.
 • Portami qui: apri le indicazioni in Apple Maps o Google Maps.
 
 Su Apple Watch: i distributori più economici intorno a te direttamente al polso,
-con tutti i prezzi dell'impianto e «Portami qui» in Mappe. Funziona anche senza
-iPhone vicino.
+con tutti i prezzi dell'impianto e «Portami qui» in Mappe. Carburante e raggio
+dell'orologio si scelgono anche dalle Impostazioni dell'iPhone. Funziona anche
+senza iPhone vicino.
 
 Privacy prima di tutto: niente account, niente pubblicità, niente tracciamento.
 La posizione serve solo a cercare i distributori vicini e non viene salvata.
 
 I prezzi sono quelli comunicati dai gestori al MIMIT e possono non essere
 aggiornati in tempo reale: controlla sempre il prezzo esposto alla pompa.
-MyPB non è affiliata al MIMIT né ad alcuna compagnia petrolifera.
+Dati colonnine: GSE, Piattaforma Unica Nazionale, CC BY 4.0.
+MyPB non è affiliata al MIMIT, al GSE né ad alcuna compagnia petrolifera.
 
 ## Novità di questa versione (max 4000)
 
 Da compilare a ogni nuova versione; la 1.0 non lo richiede.
+
+**1.3**
+
+Nuovo: le colonnine di ricarica. Scegli «Elettrico» per vedere le stazioni di
+ricarica intorno a te, dalla più vicina, con la potenza massima e i connettori di
+ciascuna; puoi filtrarle per potenza (AC, DC, HPC). Dati della Piattaforma Unica
+Nazionale (PUN) del GSE, aggiornati ogni giorno.
+
+Apple Watch: in Impostazioni › Apple Watch scegli carburante e raggio di ricerca
+per l'orologio, indipendenti da quelli dell'iPhone.
 
 **1.2**
 
@@ -78,7 +92,7 @@ usa MyPB.
 ## Parole chiave (max 100, separate da virgola, senza spazi)
 
 ```
-benzina,gasolio,diesel,gpl,metano,carburante,carburanti,distributori,pompa,prezzi,risparmio,self
+benzina,gasolio,diesel,gpl,metano,carburante,distributori,prezzi,self,elettrico,colonnine,ricarica
 ```
 
 (Le parole già nel nome e nel sottotitolo non servono qui.)
@@ -121,8 +135,9 @@ sistema, nessuna domanda al caricamento della build.
   > the app; tap "Continua" to start. Results are limited to Italy. Location is
   > optional: if you deny it or test from outside Italy, use the search field
   > "Cerca un indirizzo" and type an Italian address, e.g. "Piazza Venezia, Roma".
-  > New in 1.2: open any station and scroll down to "Andamento prezzi" for its
-  > daily price history (week, month, year or a custom range).
+  > New in 1.3: choose the fuel "Elettrico" for EV charging stations (nearest
+  > first, power filter); Settings › Apple Watch sets the watch's search, shown
+  > only when the watch app is installed.
   > No account, no in-app purchases, no ads, no tracking.
 
 - Contatto: nome, telefono ed email del referente (compilati in App Store
@@ -149,6 +164,7 @@ iPhone:
 3. `03-dettaglio.png`: scheda impianto
 4. `04-andamento.png`: andamento prezzi dell'impianto (ultimo mese)
 5. `05-filtri.png`: filtri
+6. `06-elettrico.png`: mappa delle colonnine di ricarica, con «Il più vicino»
 
 Apple Watch:
 
