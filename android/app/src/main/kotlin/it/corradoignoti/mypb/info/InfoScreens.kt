@@ -179,11 +179,11 @@ fun PrivacyScreen(onBack: () -> Unit) {
     InfoScaffold("Privacy", onBack) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(
-                "Ultimo aggiornamento: 5 dicembre 2026",
+                "Ultimo aggiornamento: 13 dicembre 2026",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("MyPB aiuta a trovare i distributori di carburante più vicini e a confrontarne i prezzi. Questa pagina spiega quali dati vengono trattati durante l'uso dell'app e con chi vengono condivisi.")
+            Text("MyPB aiuta a trovare i distributori di carburante e le colonnine di ricarica più vicini e a confrontare i prezzi dei carburanti. Questa pagina spiega quali dati vengono trattati durante l'uso dell'app e con chi vengono condivisi.")
 
             PolicySection("Nessuna registrazione, nessun tracciamento") {
                 Text("MyPB non richiede account e non raccoglie nomi, email o password. Non contiene pubblicità, strumenti di analisi o di tracciamento e non condivide dati con terze parti a fini pubblicitari.")
@@ -207,7 +207,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 Text("L'app ricorda sul dispositivo solo la ricerca predefinita scelta nelle Impostazioni (carburante e raggio) e se hai già visto la presentazione iniziale. Questi dati non vengono mai inviati al server né inclusi nei backup.")
             }
             PolicySection("Dati sui distributori e sui prezzi") {
-                Text("I dati su impianti e prezzi provengono dal dataset pubblico del Ministero delle Imprese e del Made in Italy (MIMIT) e non contengono dati personali.")
+                Text("I dati su impianti e prezzi provengono dal dataset pubblico del Ministero delle Imprese e del Made in Italy (MIMIT), quelli sulle colonnine di ricarica dalla Piattaforma Unica Nazionale (PUN) del GSE; nessuno dei due contiene dati personali.")
             }
             PolicySection("Conservazione dei dati") {
                 Text("Il server MyPB elabora i parametri di ricerca (coordinate, raggio, filtri) solo per rispondere alla richiesta in corso: non li salva in un database né li condivide con terze parti. Come per ogni servizio web, le richieste (compresi l'indirizzo IP e i parametri di ricerca) possono comparire nei log tecnici del server, conservati per un periodo limitato e usati solo per diagnosticare malfunzionamenti.")

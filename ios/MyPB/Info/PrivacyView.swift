@@ -10,11 +10,11 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Ultimo aggiornamento: 12 dicembre 2026")
+                Text("Ultimo aggiornamento: 13 dicembre 2026")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
-                Text("MyPB aiuta a trovare i distributori di carburante più vicini e a confrontarne i prezzi. Questa pagina spiega quali dati vengono trattati durante l'uso dell'app e con chi vengono condivisi.")
+                Text("MyPB aiuta a trovare i distributori di carburante e le colonnine di ricarica più vicini e a confrontare i prezzi dei carburanti. Questa pagina spiega quali dati vengono trattati durante l'uso dell'app e con chi vengono condivisi.")
 
                 section("Nessuna registrazione, nessun tracciamento") {
                     Text("MyPB non richiede account e non raccoglie nomi, email o password. Non contiene pubblicità, strumenti di analisi o di tracciamento e non condivide dati con terze parti a fini pubblicitari.")
@@ -39,7 +39,7 @@ struct PrivacyView: View {
                 }
 
                 section("Dati sui distributori e sui prezzi") {
-                    Text("I dati su impianti e prezzi provengono dal dataset pubblico del Ministero delle Imprese e del Made in Italy (MIMIT) e non contengono dati personali.")
+                    Text("I dati su impianti e prezzi provengono dal dataset pubblico del Ministero delle Imprese e del Made in Italy (MIMIT), quelli sulle colonnine di ricarica dalla Piattaforma Unica Nazionale (PUN) del GSE; nessuno dei due contiene dati personali.")
                 }
 
                 section("Conservazione dei dati") {
