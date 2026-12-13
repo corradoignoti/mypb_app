@@ -123,9 +123,10 @@ Dettagli nel contratto. In breve:
 
 ## Da fare per il rilascio 1.3
 
-1. Merge di `feat/elettrico` in `main`.
-2. Versioni: `MARKETING_VERSION` 1.3 in `ios/project.yml` e `versionName` 1.3 su Android,
-   con nuovo build number / `versionCode` (skill `release`).
+1. ~~Merge di `feat/elettrico` in `main`.~~ Fatto il 13/12/2026, insieme alle impostazioni
+   dell'Apple Watch (release candidate `1.3.0rc` provata su iOS).
+2. ~~Versioni: `MARKETING_VERSION` 1.3 in `ios/project.yml` e `versionName` 1.3 su Android,
+   con nuovo build number / `versionCode`.~~ Fatto: iOS 1.3 (6), Android 1.3 (versionCode 1).
 3. Testi degli store (`docs/AppStore.md`, `docs/PlayStore.md`): descrizione, novità della
    versione, parole chiave che citino le colonnine di ricarica.
 4. Screenshot nuovi con Elettrico (iPhone, Watch, Android).

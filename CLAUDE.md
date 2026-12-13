@@ -73,5 +73,5 @@ No linter or formatter is configured. Requires Xcode 27+ and XcodeGen; Android n
 
 ## Work in progress
 
-- "Elettrico" fuel type (EV charging points), version 1.3: implemented on iPhone, Watch and Android in `feat/elettrico`, not yet in `main`; what is left for the release is at the end of `docs/Elettrico.md`.
+- Version 1.3 (iOS build 6, Android versionCode 1) is on `main`: the "Elettrico" fuel type (EV charging points) and the Apple Watch search settings, tested on iOS; release preparation in progress, what is left is at the end of `docs/Elettrico.md`.
 - "What's new" box (`WhatsNew` on iOS, `WhatsNewSheet` / `WhatsNew.VERSION` on Android): shown once, at launch, to users who saw the onboarding in an earlier version; finishing the onboarding marks it seen. Bump `WhatsNew` (not `Onboarding`) for a new box, only with the owner's say-so; screenshot scripts skip it (`-whatsNewSeenVersion 99`, `whatsNewSeenVersion` in `screenshots.sh`).
