@@ -69,6 +69,20 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Filtri"].waitForExistence(timeout: 5))
         sleep(1)
         snap("05-filtri")
+        app.navigationBars["Filtri"].buttons["Fine"].tap()
+
+        // 6. EV charging stations on the map, nearest highlighted
+        app.buttons["Mappa"].tap()
+        let fuelButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Carburante'")).firstMatch
+        XCTAssertTrue(fuelButton.waitForExistence(timeout: 5))
+        fuelButton.tap()
+        let electric = app.buttons["Elettrico"].firstMatch
+        XCTAssertTrue(electric.waitForExistence(timeout: 5))
+        electric.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Il più vicino'")).firstMatch
+                      .waitForExistence(timeout: 30), "No charging stations loaded")
+        sleep(8)  // let tiles load
+        snap("06-elettrico")
     }
 
     private func allowLocationIfAsked() {

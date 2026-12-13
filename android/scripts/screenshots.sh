@@ -132,13 +132,12 @@ tap_text "Filtri"
 wait_text "Ripristina predefiniti" >/dev/null
 shot 06-filtri
 
+# EV charging stations on the map, nearest highlighted
 $adb shell input keyevent KEYCODE_BACK
-tap_text "Cerca un indirizzo"
-sleep 1
-$adb shell input text "piazza%sdel%sduomo%smilano"
-wait_text "Duomo di Milano" >/dev/null
-$adb shell input keyevent KEYCODE_BACK # keyboard down
-shot 07-ricerca
+tap_text "Carburante: Benzina"
+tap_text "Elettrico"
+wait_text "Il più vicino" >/dev/null
+shot 07-elettrico 4
 
 # the presentation, as on first launch
 $adb shell am force-stop $pkg
